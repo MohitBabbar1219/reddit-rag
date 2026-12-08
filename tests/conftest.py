@@ -5,12 +5,16 @@ Tests that use it need Postgres running (`make up`); without it they are skipped
 """
 
 import uuid
+from pathlib import Path
 
 import psycopg
 import pytest
 from psycopg.conninfo import make_conninfo
 
 from reddit_rag.config import Settings
+from reddit_rag.db.migrate import migrate
+
+MIGRATIONS_DIR = Path(__file__).parent.parent / "migrations"
 
 
 @pytest.fixture
@@ -32,3 +36,10 @@ def test_db():
                 yield conn
         finally:
             admin.execute(f"DROP DATABASE {name} WITH (FORCE)")
+
+
+@pytest.fixture
+def migrated_db(test_db):
+    """A fresh database with all of the project's real migrations applied."""
+    migrate(test_db, MIGRATIONS_DIR)
+    return test_db

@@ -70,10 +70,10 @@ reddit-rag/
 
 - [x] **2.1 Migrations**
   - [x] Plain SQL files in `migrations/`, applied in order by a small script (no heavy migration tool)
-- [ ] **2.2 Tables**
-  - [ ] `threads`: id, subreddit, title, body, flair, score, num_comments, created_utc, permalink
-  - [ ] `comments`: id, thread_id, parent_id, body, score, created_utc, permalink
-  - [ ] `chunks`: id (UUID), thread_id, comment_id (nullable), chunk_type, text, created_utc, subreddit
+- [x] **2.2 Tables**
+  - [x] `threads`: id, subreddit, title, body, flair, score, num_comments, created_utc, permalink
+  - [x] `comments`: id, thread_id, parent_comment_id, body, score, created_utc, permalink
+  - [x] `chunks`: id (UUID), thread_id, comment_id (nullable), chunk_type, part, text, created_utc, subreddit
 - [ ] **2.3 BM25 index**
   - [ ] `CREATE INDEX ... USING bm25` on `chunks.text` (check syntax for the pinned ParadeDB version)
   - [ ] Manual test: insert 3 rows, run a `@@@` query, see a score come back
