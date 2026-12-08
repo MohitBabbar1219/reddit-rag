@@ -74,9 +74,9 @@ reddit-rag/
   - [x] `threads`: id, subreddit, title, body, flair, score, num_comments, created_utc, permalink
   - [x] `comments`: id, thread_id, parent_comment_id, body, score, created_utc, permalink
   - [x] `chunks`: id (UUID), thread_id, comment_id (nullable), chunk_type, part, text, created_utc, subreddit
-- [ ] **2.3 BM25 index**
-  - [ ] `CREATE INDEX ... USING bm25` on `chunks.text` (check syntax for the pinned ParadeDB version)
-  - [ ] Manual test: insert 3 rows, run a `@@@` query, see a score come back
+- [x] **2.3 BM25 index**
+  - [x] `CREATE INDEX ... USING bm25` on `chunks.text` (check syntax for the pinned ParadeDB version)
+  - [x] Automated tests: stemming, ranking, exact subreddit filter, index is used (query operator is `|||` in 0.27, not `@@@`)
 - [ ] **2.4 Qdrant collection**
   - [ ] Script to create the collection (vector size from the embed model, cosine distance)
   - [ ] Payload indexes on `subreddit`, `flair`, `created_utc`
