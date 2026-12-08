@@ -34,6 +34,9 @@ class Settings(BaseSettings):
     # Placeholders until the Phase 6.1 spike picks the final models.
     embed_model: str = "BAAI/bge-base-en-v1.5"
     rerank_model: str = "BAAI/bge-reranker-base"
+    # Where downloaded model files are stored, so they download only once.
+    # On the Mac: ./models (git-ignored). In Docker: /models (a named volume).
+    model_cache_dir: str = "models"
 
     # ---------- Retrieval ----------
     bm25_top_k: int = Field(default=50, gt=0)

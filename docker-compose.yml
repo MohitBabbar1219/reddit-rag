@@ -9,6 +9,7 @@
 # Settings shared by our own containers (api, ingest).
 x-app: &app
   build: .
+  image: reddit-rag:latest # one image, shared by api and ingest
   env_file:
     - path: .env
       required: false # works even before you create .env
@@ -17,6 +18,10 @@ x-app: &app
     # Other containers are reached by their service name instead.
     DATABASE_URL: postgresql://${POSTGRES_USER:-rag}:${POSTGRES_PASSWORD:-rag}@postgres:5432/${POSTGRES_DB:-reddit_rag}
     QDRANT_URL: http://qdrant:6333
+    MODEL_CACHE_DIR: /models
+  volumes:
+    # Model files are downloaded once and kept here, shared by api and ingest.
+    - models:/models
   depends_on:
     postgres:
       condition: service_healthy
@@ -67,3 +72,4 @@ services:
 volumes:
   pgdata:
   qdrant_data:
+  models:

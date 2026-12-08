@@ -56,9 +56,9 @@ reddit-rag/
   - [x] `qdrant` → `qdrant/qdrant` image, named volume, healthcheck
   - [x] `api` → built from repo `Dockerfile`, depends on both being healthy
   - [x] `ingest` → same image, different command, under a compose `profile` so it only runs when asked
-- [ ] **1.2 Dockerfile**
-  - [ ] Install deps with `uv`
-  - [ ] Mount a volume for the FastEmbed model cache so models download once
+- [x] **1.2 Dockerfile**
+  - [x] Install deps with `uv`
+  - [x] Mount a volume for the FastEmbed model cache so models download once
 - [ ] **1.3 Smoke test**
   - [ ] Simple `/health` endpoint that pings Postgres and Qdrant
 
