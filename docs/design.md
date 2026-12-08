@@ -223,9 +223,9 @@ Why BM25 beats plain word counting:
 Example query:
 
 ```sql
-SELECT id, paradedb.score(id) AS bm25
+SELECT id, pdb.score(id) AS bm25
 FROM chunks
-WHERE text @@@ 'notice period buyout'
+WHERE text ||| 'notice period buyout'   -- match any of these words
 ORDER BY bm25 DESC
 LIMIT 50;
 ```
