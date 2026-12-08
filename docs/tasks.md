@@ -87,17 +87,18 @@ reddit-rag/
 
 ## Phase 3: Data download
 
-- [ ] **3.1 Spike: Arctic Shift**
-  - [ ] Read the Arctic Shift README and releases page, and confirm the latest dump month
-  - [ ] Try the per-subreddit download tool for r/cscareerquestionsIN, one month
-  - [ ] Note the file format and fields in `docs/data-notes.md`
-- [ ] **3.2 Download script**
-  - [ ] `ingest/download.py --subreddit X --from YYYY-MM --to YYYY-MM`
-  - [ ] Saves raw files to `data/raw/<subreddit>/`
-  - [ ] Skips files already downloaded
-- [ ] **3.3 Gap fill (can wait until M4)**
-  - [ ] Pull posts + comments newer than the last dump via the Arctic Shift API
-  - [ ] Check the current Reddit Data API terms before using PRAW as a backup
+- [x] **3.1 Spike: Arctic Shift**
+  - [x] Read the Arctic Shift docs. Finding: monthly dumps are all of Reddit; the API can page one subreddit and is current to this week, so we use the API
+  - [x] Pull one month of r/cscareerquestionsIN by hand
+  - [x] Note the file format, fields and volumes in `docs/data-notes.md`
+- [x] **3.2 Download script**
+  - [x] `ingest/download.py <subreddit> --from YYYY-MM --to YYYY-MM`
+  - [x] Saves raw files to `data/raw/<subreddit>/<posts|comments>/<month>.jsonl.zst`
+  - [x] Skips files already downloaded; interrupted downloads leave no half file
+  - [x] Backs off when the API says to slow down
+- [ ] **3.3 Keeping data current (M4)**
+  - [ ] Not a separate source any more: the API is current, so re-run the downloader for the newest month
+  - [ ] Skip items younger than ~36h (scores aren't final yet)
 
 **Done when:** one month of r/cscareerquestionsIN raw data is on disk.
 
