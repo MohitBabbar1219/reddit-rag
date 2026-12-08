@@ -28,8 +28,8 @@ check: lint test ## Lint + test (run before every commit)
 
 # ---------- Docker (works after Phase 1) ----------
 
-up: ## Start Postgres, Qdrant and the API
-	docker compose up -d
+up: ## Rebuild our image if code changed, then start Postgres, Qdrant and the API
+	docker compose up -d --build
 
 down: ## Stop everything (data is kept in volumes)
 	docker compose down

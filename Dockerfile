@@ -29,5 +29,5 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 # Use the project's virtual environment by default.
 ENV PATH="/app/.venv/bin:$PATH"
 
-# Placeholder until task 1.3 adds the FastAPI app.
-CMD ["python", "-c", "import reddit_rag; print('reddit_rag image OK')"]
+# Start the API server. 0.0.0.0 = accept connections from outside the container.
+CMD ["uvicorn", "reddit_rag.api.main:app", "--host", "0.0.0.0", "--port", "8000"]

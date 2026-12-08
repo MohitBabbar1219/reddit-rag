@@ -59,8 +59,8 @@ reddit-rag/
 - [x] **1.2 Dockerfile**
   - [x] Install deps with `uv`
   - [x] Mount a volume for the FastEmbed model cache so models download once
-- [ ] **1.3 Smoke test**
-  - [ ] Simple `/health` endpoint that pings Postgres and Qdrant
+- [x] **1.3 Smoke test**
+  - [x] Simple `/health` endpoint that pings Postgres and Qdrant
 
 **Done when:** `docker compose up` brings up all three services and `/health` returns OK for both databases.
 
