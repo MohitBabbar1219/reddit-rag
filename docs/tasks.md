@@ -100,7 +100,7 @@ reddit-rag/
   - [ ] Not a separate source any more: the API is current, so re-run the downloader for the newest month
   - [ ] Skip items younger than ~36h (scores aren't final yet)
 
-**Done when:** one month of r/cscareerquestionsIN raw data is on disk.
+**Done when:** one month of real raw data is on disk. (Done with r/cscareerquestionsIN, which we then swapped for r/developersIndia: see `docs/data-notes.md`.)
 
 ---
 

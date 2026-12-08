@@ -33,8 +33,8 @@ def test_month_bounds():
 
 
 def test_output_path_lowercases_subreddit(tmp_path):
-    path = output_path(tmp_path, "cscareerquestionsIN", "posts", "2026-10")
-    assert path == tmp_path / "raw" / "cscareerquestionsin" / "posts" / "2026-10.jsonl.zst"
+    path = output_path(tmp_path, "developersIndia", "posts", "2026-10")
+    assert path == tmp_path / "raw" / "developersindia" / "posts" / "2026-10.jsonl.zst"
 
 
 # ---------- Paging ----------

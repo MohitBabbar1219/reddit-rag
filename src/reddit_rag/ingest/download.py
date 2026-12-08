@@ -7,7 +7,7 @@ One file per (subreddit, kind, month):
 Each line in a file is one post or comment as JSON. Files are zstd-compressed.
 
 Usage:
-    uv run python -m reddit_rag.ingest.download cscareerquestionsIN --from 2026-10 --to 2026-10
+    uv run python -m reddit_rag.ingest.download developersIndia --from 2026-10 --to 2026-10
 
 Why the API and not the monthly dumps: the dumps contain ALL of Reddit for a month
 (hundreds of GB), while the API can page through just one subreddit.

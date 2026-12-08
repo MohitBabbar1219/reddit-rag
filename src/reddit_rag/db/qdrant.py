@@ -12,7 +12,7 @@ from qdrant_client.models import Distance, PayloadSchemaType, VectorParams
 from reddit_rag.config import get_settings
 
 # Payload fields we filter on during search. Indexing them keeps filtered search fast.
-#   subreddit    exact match, e.g. only r/cscareerquestionsIN
+#   subreddit    exact match, e.g. only r/developersIndia
 #   flair        exact match, e.g. only "Salary" posts
 #   created_utc  Unix seconds, for date ranges like "last 12 months"
 PAYLOAD_INDEXES = {

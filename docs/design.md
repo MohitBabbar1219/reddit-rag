@@ -30,7 +30,7 @@ A question-answering system over career subreddits. You ask a question, it finds
 |---|---|
 | r/cscareerquestions | Large, global, the same questions come up again and again |
 | r/ExperiencedDevs | Senior-level discussions, higher-quality answers |
-| r/cscareerquestionsIN | India-specific: notice periods, salaries, companies |
+| r/developersIndia | India-specific: notice periods, salaries, companies. Replaced r/cscareerquestionsIN, which turned out too small (~1.3k posts in 2025 vs ~98k here). See [data-notes.md](data-notes.md). |
 
 Why career subreddits in general:
 - Questions repeat and get detailed answers, which is what RAG needs.
@@ -132,7 +132,7 @@ That's what lets us search in Qdrant/BM25 and then fetch the full text from Post
 
 `subreddit`, `flair`, `created_utc`, `score`, `num_comments`, `thread_id`, `chunk_type` (post / comment), `permalink`
 
-Fields we filter on (subreddit, flair, date) get payload indexes so queries like *"only r/cscareerquestionsIN, last 12 months"* stay fast. The exact list can change as we go.
+Fields we filter on (subreddit, flair, date) get payload indexes so queries like *"only r/developersIndia, last 12 months"* stay fast. The exact list can change as we go.
 
 ### 4.4 Postgres tables (rough)
 

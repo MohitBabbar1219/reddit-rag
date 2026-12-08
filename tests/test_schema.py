@@ -14,7 +14,7 @@ NOW = "2026-01-15 10:00:00+00"
 def add_thread(conn, thread_id="t1"):
     conn.execute(
         """INSERT INTO threads (id, subreddit, title, score, num_comments, created_utc, permalink)
-           VALUES (%s, 'cscareerquestionsin', 'Notice period buyout?', 10, 5, %s, '/r/x/1')""",
+           VALUES (%s, 'developersindia', 'Notice period buyout?', 10, 5, %s, '/r/x/1')""",
         (thread_id, NOW),
     )
 
@@ -31,7 +31,7 @@ def add_comment(conn, comment_id="c1", thread_id="t1", parent=None):
 def add_chunk(conn, chunk_type, comment_id=None, thread_id="t1"):
     conn.execute(
         """INSERT INTO chunks (id, thread_id, comment_id, chunk_type, text, subreddit, created_utc)
-           VALUES (%s, %s, %s, %s, 'some text', 'cscareerquestionsin', %s)""",
+           VALUES (%s, %s, %s, %s, 'some text', 'developersindia', %s)""",
         (uuid.uuid4(), thread_id, comment_id, chunk_type, NOW),
     )
 

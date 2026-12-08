@@ -31,14 +31,23 @@ Posts and comments per year (from the API's `time_series` endpoint):
 | r/cscareerquestions: comments | 810,961 | 750,239 | 520,001 |
 | r/ExperiencedDevs: posts | 7,198 | 10,706 | 7,751 |
 | r/ExperiencedDevs: comments | 230,201 | 355,651 | 352,383 |
-| r/cscareerquestionsIN: posts | 120 | 519 | 1,334 |
-| r/cscareerquestionsIN: comments | 660 | 2,923 | 3,395 |
+| r/developersIndia: posts | 46,317 | 86,851 | 97,636 |
+| r/developersIndia: comments | 567,460 | 713,307 | 510,254 |
+| ~~r/cscareerquestionsIN~~: posts | 120 | 519 | 1,334 |
+| ~~r/cscareerquestionsIN~~: comments | 660 | 2,923 | 3,395 |
+
+**Decision (2026-12-08): replace r/cscareerquestionsIN with r/developersIndia.** cscareerquestionsIN is ~70× smaller and most of its posts get no votes (see section 6). r/developersIndia covers the same India-specific topics with far more data, and it uses flairs.
 
 Takeaways:
-- **r/cscareerquestions is ~90% of the data.** About 1–1.5M items per year before cleaning.
-- **r/cscareerquestionsIN is small**, but growing fast in 2026 (~400–580 posts/month since Aug 2026).
-- For comparison, **r/developersIndia** has ~7,000–10,000 posts *per month*. If we want much more India-specific content, that's the subreddit to add. (Open question.)
-- 3 years of all three ≈ 3–4M raw items. After cleaning (score ≤ 1, deleted, bots) it should be much smaller. We'll measure in Phase 4.
+- **r/cscareerquestions and r/developersIndia are similar in size**, each ~0.6–0.9M items per year before cleaning. r/ExperiencedDevs is about half that.
+- 3 years of all three ≈ 5M raw items. After cleaning it should be much smaller. We'll measure in Phase 4.
+- **Download time matters.** At 100 items per request plus the API's slow-downs, 5M items is ~50,000 requests, i.e. roughly **1–2 days** of downloading. Plan: start with a few months, and grow the range once the pipeline works end to end.
+
+**r/developersIndia sample** (first 100 posts of Oct 2026):
+- Flairs used on every post: Help (26), General (15), Career (14), I Made This (14), Suggestions (7), Resume Review (6), Interviews (3), Work-Life Balance (2), …
+- "I Made This" posts are project showcases, not Q&A. Candidates to drop in Phase 4.
+- 58 of 100 posts were `[removed]`: heavy moderation. Comments on removed posts may still be useful.
+- 74 of 100 had score ≤ 1. Same lesson as below: the score cutoff must be set from real numbers.
 
 ---
 
@@ -107,6 +116,8 @@ Takeaways:
 
 ## 6. Spike sample: r/cscareerquestionsIN, Oct 2026
 
+_Kept for reference. This subreddit was dropped afterwards (see section 2), but the lessons still apply._
+
 First real download with `ingest/download.py`. Took 4.5 minutes (the server asked us to slow down 5 times).
 
 | | Posts | Comments |
@@ -126,4 +137,4 @@ First real download with `ingest/download.py`. Took 4.5 minutes (the server aske
 - **No flairs at all** in r/cscareerquestionsIN, so flair filters won't help here. Need to check the other two subreddits.
 - **Comments cross month boundaries:** 61 of 966 comments (6%) belong to posts from an earlier month. Cleaning must look up posts across months, not file by file.
 - **Mod posts:** `distinguished` was never set this month, but keep the check.
-- This subreddit alone will give us a thin dataset. Adding **r/developersIndia** is worth deciding before Phase 4.
+- This subreddit alone would give us a thin dataset, which is why we switched to r/developersIndia.
