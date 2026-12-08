@@ -51,11 +51,11 @@ reddit-rag/
 
 ## Phase 1: Infrastructure (Docker Compose)
 
-- [ ] **1.1 Services**
-  - [ ] `postgres` → `paradedb/paradedb` image, named volume, healthcheck
-  - [ ] `qdrant` → `qdrant/qdrant` image, named volume, healthcheck
-  - [ ] `api` → built from repo `Dockerfile`, depends on both being healthy
-  - [ ] `ingest` → same image, different command, under a compose `profile` so it only runs when asked
+- [x] **1.1 Services**
+  - [x] `postgres` → `paradedb/paradedb` image, named volume, healthcheck
+  - [x] `qdrant` → `qdrant/qdrant` image, named volume, healthcheck
+  - [x] `api` → built from repo `Dockerfile`, depends on both being healthy
+  - [x] `ingest` → same image, different command, under a compose `profile` so it only runs when asked
 - [ ] **1.2 Dockerfile**
   - [ ] Install deps with `uv`
   - [ ] Mount a volume for the FastEmbed model cache so models download once
