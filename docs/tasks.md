@@ -77,9 +77,9 @@ reddit-rag/
 - [x] **2.3 BM25 index**
   - [x] `CREATE INDEX ... USING bm25` on `chunks.text` (check syntax for the pinned ParadeDB version)
   - [x] Automated tests: stemming, ranking, exact subreddit filter, index is used (query operator is `|||` in 0.27, not `@@@`)
-- [ ] **2.4 Qdrant collection**
-  - [ ] Script to create the collection (vector size from the embed model, cosine distance)
-  - [ ] Payload indexes on `subreddit`, `flair`, `created_utc`
+- [x] **2.4 Qdrant collection**
+  - [x] Script to create the collection (vector size from the embed model, cosine distance)
+  - [x] Payload indexes on `subreddit`, `flair`, `created_utc`
 
 **Done when:** a fresh `docker compose up` + migrate script gives empty tables, a working BM25 index and an empty Qdrant collection.
 

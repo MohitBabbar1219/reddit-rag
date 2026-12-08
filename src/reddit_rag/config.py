@@ -33,6 +33,9 @@ class Settings(BaseSettings):
     # ---------- Local models (FastEmbed) ----------
     # Placeholders until the Phase 6.1 spike picks the final models.
     embed_model: str = "BAAI/bge-base-en-v1.5"
+    # Length of each vector the embed model produces (bge-base = 768, bge-m3 = 1024).
+    # Must match the model, or Qdrant will reject the vectors.
+    embed_dim: int = Field(default=768, gt=0)
     rerank_model: str = "BAAI/bge-reranker-base"
     # Where downloaded model files are stored, so they download only once.
     # On the Mac: ./models (git-ignored). In Docker: /models (a named volume).

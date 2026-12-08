@@ -2,11 +2,11 @@
 # Each target is just a name for a longer command, so you don't have to remember it.
 
 .DEFAULT_GOAL := help
-.PHONY: help install test lint format check up down logs migrate ingest eval
+.PHONY: help install test lint format check up down logs migrate migrate-local ingest eval
 
 help: ## List all commands
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | \
-		awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-10s\033[0m %s\n", $$1, $$2}'
+		awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
 
 # ---------- Local dev ----------
 
@@ -39,8 +39,13 @@ logs: ## Follow logs from all services
 
 # ---------- Database ----------
 
-migrate: ## Apply new SQL files in migrations/ (Postgres must be running)
-	docker compose run --rm --build ingest python -m reddit_rag.db.migrate
+migrate: ## Set up databases: apply new SQL migrations + create the Qdrant collection
+	docker compose run --rm --build ingest sh -c \
+		"python -m reddit_rag.db.migrate && python -m reddit_rag.db.qdrant"
+
+migrate-local: ## Same as migrate, but run from the Mac instead of inside Docker
+	uv run python -m reddit_rag.db.migrate
+	uv run python -m reddit_rag.db.qdrant
 
 # ---------- Pipeline (filled in later) ----------
 
