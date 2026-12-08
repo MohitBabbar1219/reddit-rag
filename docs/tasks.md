@@ -68,8 +68,8 @@ reddit-rag/
 
 ## Phase 2: Database schema
 
-- [ ] **2.1 Migrations**
-  - [ ] Plain SQL files in `migrations/`, applied in order by a small script (no heavy migration tool)
+- [x] **2.1 Migrations**
+  - [x] Plain SQL files in `migrations/`, applied in order by a small script (no heavy migration tool)
 - [ ] **2.2 Tables**
   - [ ] `threads`: id, subreddit, title, body, flair, score, num_comments, created_utc, permalink
   - [ ] `comments`: id, thread_id, parent_id, body, score, created_utc, permalink

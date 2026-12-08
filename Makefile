@@ -2,7 +2,7 @@
 # Each target is just a name for a longer command, so you don't have to remember it.
 
 .DEFAULT_GOAL := help
-.PHONY: help install test lint format check up down logs ingest eval
+.PHONY: help install test lint format check up down logs migrate ingest eval
 
 help: ## List all commands
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | \
@@ -36,6 +36,11 @@ down: ## Stop everything (data is kept in volumes)
 
 logs: ## Follow logs from all services
 	docker compose logs -f
+
+# ---------- Database ----------
+
+migrate: ## Apply new SQL files in migrations/ (Postgres must be running)
+	docker compose run --rm --build ingest python -m reddit_rag.db.migrate
 
 # ---------- Pipeline (filled in later) ----------
 
