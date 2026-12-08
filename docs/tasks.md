@@ -22,7 +22,7 @@ Companion to [design.md](design.md). Tasks are in build order. Each one has a **
   - [x] `config.py` using `pydantic-settings`, loaded from env
   - [x] Settings: DB URL, Qdrant URL, `OPENROUTER_API_KEY`, `FAST_MODEL`, `ANSWER_MODEL`, `EMBED_MODEL`, `RERANK_MODEL`, top-k values, RRF `k=60`
   - [x] `.env.example` with every setting (no real secrets)
-- [ ] **0.3 Makefile** with shortcuts: `up`, `down`, `ingest`, `test`, `eval`, `lint`
+- [x] **0.3 Makefile** with shortcuts: `up`, `down`, `ingest`, `test`, `eval`, `lint`
 
 **Done when:** `uv run pytest` runs (even with zero tests) and `ruff check` passes.
 
