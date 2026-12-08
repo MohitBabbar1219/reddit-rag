@@ -1,0 +1,52 @@
+"""All settings for the app, in one place.
+
+Values come from (highest priority first):
+1. Real environment variables (e.g. set by Docker Compose)
+2. The `.env` file in the project root
+3. The defaults below
+
+Field names map to env vars in upper case: `database_url` <- `DATABASE_URL`.
+"""
+
+from functools import lru_cache
+
+from pydantic import Field, SecretStr
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    # ---------- Storage ----------
+    database_url: str = "postgresql://rag:rag@localhost:5432/reddit_rag"
+    qdrant_url: str = "http://localhost:6333"
+    qdrant_collection: str = "chunks"
+
+    # ---------- LLM (OpenRouter) ----------
+    # Optional here so ingestion and tests work without a key.
+    # Code that calls the LLM checks for it (Phase 7).
+    openrouter_api_key: SecretStr | None = None
+    openrouter_base_url: str = "https://openrouter.ai/api/v1"
+    fast_model: str | None = None  # HyDE, query rewriting
+    answer_model: str | None = None  # final answer, eval judge
+
+    # ---------- Local models (FastEmbed) ----------
+    # Placeholders until the Phase 6.1 spike picks the final models.
+    embed_model: str = "BAAI/bge-base-en-v1.5"
+    rerank_model: str = "BAAI/bge-reranker-base"
+
+    # ---------- Retrieval ----------
+    bm25_top_k: int = Field(default=50, gt=0)
+    semantic_top_k: int = Field(default=50, gt=0)
+    rrf_k: int = Field(default=60, gt=0)
+    final_top_k: int = Field(default=8, gt=0)  # chunks sent to the LLM
+
+    # ---------- Toggles (defaults; a request can override them) ----------
+    hyde_enabled: bool = False
+    rerank_enabled: bool = False
+
+
+@lru_cache
+def get_settings() -> Settings:
+    """Load settings once and reuse them everywhere."""
+    return Settings()
