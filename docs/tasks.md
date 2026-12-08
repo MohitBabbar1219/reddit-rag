@@ -1,0 +1,245 @@
+# Reddit RAG: Implementation Tasks
+
+Companion to [design.md](design.md). Tasks are in build order. Each one has a **Done when** line, so it's clear when to move on.
+
+**Milestones**
+- **M1: End-to-end slice.** One month of one subreddit: ingest → search → answer with citations. (Phases 0–7)
+- **M2: Measured.** Golden set + eval runner with baseline numbers. (Phase 8)
+- **M3: Toggles.** HyDE + reranker, full toggle matrix filled in. (Phases 9–10)
+- **M4: Full data + polish.** All three subreddits, 2–3 years, README with results. (Phase 11)
+
+---
+
+## Phase 0: Repo setup
+
+- [x] **0.1 Project skeleton**
+  - [x] Create the folder layout (below)
+  - [x] `pyproject.toml` managed with `uv`, Python 3.12
+  - [x] Dev tools: `ruff` (lint + format), `pytest`
+  - [x] `.gitignore`: `data/`, `.env`, model caches
+  - [x] `git init` + first commit
+- [ ] **0.2 Config**
+  - [ ] `config.py` using `pydantic-settings`, loaded from env
+  - [ ] Settings: DB URL, Qdrant URL, `OPENROUTER_API_KEY`, `FAST_MODEL`, `ANSWER_MODEL`, `EMBED_MODEL`, `RERANK_MODEL`, top-k values, RRF `k=60`
+  - [ ] `.env.example` with every setting (no real secrets)
+- [ ] **0.3 Makefile** with shortcuts: `up`, `down`, `ingest`, `test`, `eval`, `lint`
+
+**Done when:** `uv run pytest` runs (even with zero tests) and `ruff check` passes.
+
+```
+reddit-rag/
+├── docs/
+├── docker-compose.yml
+├── Dockerfile
+├── Makefile
+├── pyproject.toml
+├── .env.example
+├── migrations/          # SQL files
+├── src/reddit_rag/
+│   ├── config.py
+│   ├── db/              # Postgres + Qdrant clients
+│   ├── ingest/          # download, clean, chunk, index
+│   ├── retrieval/       # bm25, semantic, rrf, rerank, hyde
+│   ├── generation/      # prompt, llm client, citations
+│   ├── api/             # FastAPI app
+│   └── eval/            # golden set, metrics, runner
+├── tests/
+└── data/                # git-ignored
+```
+
+---
+
+## Phase 1: Infrastructure (Docker Compose)
+
+- [ ] **1.1 Services**
+  - [ ] `postgres` → `paradedb/paradedb` image, named volume, healthcheck
+  - [ ] `qdrant` → `qdrant/qdrant` image, named volume, healthcheck
+  - [ ] `api` → built from repo `Dockerfile`, depends on both being healthy
+  - [ ] `ingest` → same image, different command, under a compose `profile` so it only runs when asked
+- [ ] **1.2 Dockerfile**
+  - [ ] Install deps with `uv`
+  - [ ] Mount a volume for the FastEmbed model cache so models download once
+- [ ] **1.3 Smoke test**
+  - [ ] Simple `/health` endpoint that pings Postgres and Qdrant
+
+**Done when:** `docker compose up` brings up all three services and `/health` returns OK for both databases.
+
+---
+
+## Phase 2: Database schema
+
+- [ ] **2.1 Migrations**
+  - [ ] Plain SQL files in `migrations/`, applied in order by a small script (no heavy migration tool)
+- [ ] **2.2 Tables**
+  - [ ] `threads`: id, subreddit, title, body, flair, score, num_comments, created_utc, permalink
+  - [ ] `comments`: id, thread_id, parent_id, body, score, created_utc, permalink
+  - [ ] `chunks`: id (UUID), thread_id, comment_id (nullable), chunk_type, text, created_utc, subreddit
+- [ ] **2.3 BM25 index**
+  - [ ] `CREATE INDEX ... USING bm25` on `chunks.text` (check syntax for the pinned ParadeDB version)
+  - [ ] Manual test: insert 3 rows, run a `@@@` query, see a score come back
+- [ ] **2.4 Qdrant collection**
+  - [ ] Script to create the collection (vector size from the embed model, cosine distance)
+  - [ ] Payload indexes on `subreddit`, `flair`, `created_utc`
+
+**Done when:** a fresh `docker compose up` + migrate script gives empty tables, a working BM25 index and an empty Qdrant collection.
+
+---
+
+## Phase 3: Data download
+
+- [ ] **3.1 Spike: Arctic Shift**
+  - [ ] Read the Arctic Shift README and releases page, and confirm the latest dump month
+  - [ ] Try the per-subreddit download tool for r/cscareerquestionsIN, one month
+  - [ ] Note the file format and fields in `docs/data-notes.md`
+- [ ] **3.2 Download script**
+  - [ ] `ingest/download.py --subreddit X --from YYYY-MM --to YYYY-MM`
+  - [ ] Saves raw files to `data/raw/<subreddit>/`
+  - [ ] Skips files already downloaded
+- [ ] **3.3 Gap fill (can wait until M4)**
+  - [ ] Pull posts + comments newer than the last dump via the Arctic Shift API
+  - [ ] Check the current Reddit Data API terms before using PRAW as a backup
+
+**Done when:** one month of r/cscareerquestionsIN raw data is on disk.
+
+---
+
+## Phase 4: Clean + rebuild threads
+
+- [ ] **4.1 Streaming reader**
+  - [ ] Read `.zst` JSON line by line (don't load the whole file into memory)
+- [ ] **4.2 Filters** (each one a small function with a unit test)
+  - [ ] Drop `[deleted]` / `[removed]`
+  - [ ] Drop AutoModerator and known bots
+  - [ ] Drop comments with score ≤ 1
+  - [ ] Drop threads with fewer than N comments (N in config)
+- [ ] **4.3 Thread trees**
+  - [ ] Group comments by `link_id`, link each to its parent via `parent_id`
+  - [ ] Handle orphans (parent was filtered out): attach to the post
+- [ ] **4.4 Load to Postgres**
+  - [ ] Upsert threads and comments (re-running is safe)
+- [ ] **4.5 Stats**
+  - [ ] Print counts before and after each filter, to sanity-check
+
+**Done when:** one month is in Postgres and the stats look sensible.
+
+---
+
+## Phase 5: Chunking
+
+- [ ] **5.1 Post chunks**: title + body
+- [ ] **5.2 Comment chunks**: post title + short snippet of the parent comment + the comment
+- [ ] **5.3 Long text**: split very long posts/comments at paragraph boundaries (max length in config)
+- [ ] **5.4 IDs**: deterministic UUID from (thread_id, comment_id, part number) so re-runs don't create duplicates
+- [ ] **5.5 Tests**: a fake thread fixture → expected chunks
+- [ ] **5.6 Eyeball check**: print 20 random chunks and read them
+
+**Done when:** `chunks` table is filled and random chunks make sense on their own.
+
+---
+
+## Phase 6: Embedding + indexing
+
+- [ ] **6.1 Spike: pick models**
+  - [ ] Check the FastEmbed supported list for `bge-m3`, `bge-base-en-v1.5` and rerankers
+  - [ ] Time embedding 1,000 chunks with each candidate on the Mac
+  - [ ] Write the choice + timings into `docs/data-notes.md`
+- [ ] **6.2 Embedder wrapper**
+  - [ ] `embed(texts) -> vectors` behind a small interface, so models can be swapped via config
+- [ ] **6.3 Index job**
+  - [ ] Read chunks from Postgres in batches → embed → upsert to Qdrant with payload
+  - [ ] Only process chunks not yet in Qdrant (resumable)
+  - [ ] Progress bar + total time
+- [ ] **6.4 Check**
+  - [ ] Qdrant point count = Postgres chunk count
+
+**Done when:** one month is fully searchable in both ParadeDB and Qdrant.
+
+---
+
+## Phase 7: Retrieval + generation (M1)
+
+- [ ] **7.1 BM25 search**: `bm25_search(query, filters, k=50) -> [(chunk_id, score)]`
+- [ ] **7.2 Semantic search**: `semantic_search(query, filters, k=50) -> [(chunk_id, score)]`
+  - [ ] Filters: subreddit, date range, flair
+- [ ] **7.3 RRF**
+  - [ ] `rrf(list_a, list_b, k=60) -> ranked chunk_ids`
+  - [ ] Unit tests, including the worked example from the design doc (A = 0.0315, B = 0.0164)
+- [ ] **7.4 Fetch**: get full text + permalinks for the top 8 IDs from Postgres
+- [ ] **7.5 LLM client**
+  - [ ] `openai` SDK pointed at OpenRouter's base URL
+  - [ ] Confirm which GLM models exist on OpenRouter and set `FAST_MODEL` / `ANSWER_MODEL`
+  - [ ] Retries + timeout
+- [ ] **7.6 Answer prompt**
+  - [ ] Sources numbered `[1]…[8]`
+  - [ ] Rules: only use sources, cite every claim, say when sources disagree, say "not enough info" instead of guessing
+- [ ] **7.7 Citations**: parse `[n]` from the answer and map to permalinks. Drop invalid numbers.
+- [ ] **7.8 API endpoints**
+  - [ ] `POST /search`: returns ranked chunks with BM25, semantic and RRF scores (for debugging)
+  - [ ] `POST /ask`: returns answer + sources
+- [ ] **7.9 Manual check**: try 10 real questions and note what's good or bad
+
+**Done when (M1):** `/ask` returns a sensible, cited answer for questions about the ingested month.
+
+---
+
+## Phase 8: Eval harness (M2)
+
+- [ ] **8.1 Golden set**
+  - [ ] Pick ~100 threads with good answers (mix of subreddits and flairs)
+  - [ ] LLM drafts one question per thread, worded differently from the title
+  - [ ] Review by hand: fix or drop bad ones
+  - [ ] Save as `eval/golden_set.jsonl` (question, expected thread_id)
+- [ ] **8.2 Retrieval metrics**: Recall@10 and MRR, with unit tests on tiny fake data
+- [ ] **8.3 Answer metrics (LLM judge)**
+  - [ ] Faithfulness: is every claim backed by the retrieved chunks?
+  - [ ] Answer relevance: does it address the question?
+  - [ ] Spot-check 10 judge verdicts by hand to make sure the judge is reasonable
+- [ ] **8.4 Runner**
+  - [ ] `make eval CONFIG=...` runs the golden set through the pipeline
+  - [ ] Saves every run (config + per-question results + totals) to `eval_runs` / `eval_results` tables
+  - [ ] Prints a summary table
+- [ ] **8.5 Baseline**: run with both toggles off and record the numbers
+
+**Done when (M2):** one command produces the baseline row of the toggle matrix.
+
+---
+
+## Phase 9: HyDE toggle
+
+- [ ] **9.1** HyDE prompt: "write a short Reddit-style answer to this question"
+- [ ] **9.2** Use the fake answer as search text for **semantic** search. BM25 keeps using the original question (decide after evals whether BM25 should use it too).
+- [ ] **9.3** Toggle via request param + config default
+- [ ] **9.4** Show the generated text in the `/search` debug output
+- [ ] **9.5** Run evals: HyDE on vs off
+
+**Done when:** the HyDE row of the matrix is filled in.
+
+---
+
+## Phase 10: Reranker toggle
+
+- [ ] **10.1** Load the cross-encoder via FastEmbed (model from the 6.1 spike)
+- [ ] **10.2** Rerank the top 50 RRF results, keep the top 8
+- [ ] **10.3** Toggle via request param + config default
+- [ ] **10.4** Log rerank time (it's the slow step)
+- [ ] **10.5** Run evals: all 4 combinations
+
+**Done when (M3):** the full toggle matrix is filled in.
+
+---
+
+## Phase 11: Full data + polish (M4)
+
+- [ ] **11.1** Ingest all three subreddits, last 2–3 years
+- [ ] **11.2** Gap fill to the latest week (task 3.3)
+- [ ] **11.3** Re-run the full eval matrix on the full data
+- [ ] **11.4** README
+  - [ ] What it is, architecture diagram, how to run
+  - [ ] The results table + what I learned from it
+- [ ] **11.5** Optional extras
+  - [ ] Langfuse in compose for tracing
+  - [ ] Simple web page for asking questions
+  - [ ] Freshness boost as a third toggle
+  - [ ] Weekly refresh job
+
+**Done when (M4):** someone can clone the repo, run it and see the results table in the README.

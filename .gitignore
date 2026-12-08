@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+
+# Secrets
+.env
+
+# Reddit data: never commit (licensing + size)
+data/
+
+# Downloaded model files (FastEmbed cache)
+.cache/
+models/
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
