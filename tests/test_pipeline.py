@@ -96,3 +96,33 @@ def test_nothing_found(migrated_db, chunks):
     result = retrieve(migrated_db, "kubernetes", semantic=fake_semantic([]))
     assert (result.hits, result.sources, result.candidates) == ([], [], 0)
     assert result.thread_ranking == []
+
+
+def test_zero_weight_skips_that_search(migrated_db, chunks, monkeypatch):
+    from reddit_rag.config import get_settings
+
+    laptop = chunks[("c", "c0")].id
+    monkeypatch.setenv("BM25_WEIGHT", "0")
+    get_settings.cache_clear()
+    try:
+        result = retrieve(migrated_db, "notice period", semantic=fake_semantic([(laptop, 0.5)]))
+    finally:
+        monkeypatch.delenv("BM25_WEIGHT")
+        get_settings.cache_clear()
+    assert [h.source.chunk_id for h in result.hits] == [laptop]  # BM25 never ran
+    assert "bm25" not in result.timings_ms
+
+
+def test_both_weights_zero_is_an_error(migrated_db, chunks, monkeypatch):
+    from reddit_rag.config import get_settings
+
+    monkeypatch.setenv("BM25_WEIGHT", "0")
+    monkeypatch.setenv("SEMANTIC_WEIGHT", "0")
+    get_settings.cache_clear()
+    try:
+        with pytest.raises(ValueError):
+            retrieve(migrated_db, "x", semantic=fake_semantic([]))
+    finally:
+        monkeypatch.delenv("BM25_WEIGHT")
+        monkeypatch.delenv("SEMANTIC_WEIGHT")
+        get_settings.cache_clear()

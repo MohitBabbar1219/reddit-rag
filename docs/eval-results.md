@@ -263,10 +263,46 @@ Hybrid: higher in 37, lower in 9.
   Qwen's provider rejects any single request over ~50k tokens (now batches capped at 100k
   chars). Re-runs resume where they stopped.
 
+## T9: RRF weights, BM25 vs semantic (2026-12-09) — eval run #11
+
+**Change:** weighted RRF, `score = Σ weight / (k + rank)`, with `BM25_WEIGHT` and
+`SEMANTIC_WEIGHT` (weight 0 skips that search). Swept BM25:semantic weights on both
+embedders; each search ran once per question and the cached lists were re-fused, so the
+sweep made no extra API calls. Retrieval only, $0.
+
+| BM25 : semantic | bge-small R@1 | R@10 | MRR | in_context | qwen3-8b R@1 | R@10 | MRR | in_context |
+|---|---|---|---|---|---|---|---|---|
+| 1 : 0 (BM25 only) | 0.53 | 0.76 | 0.62 | 0.74 | 0.53 | 0.76 | 0.62 | 0.74 |
+| 1 : 0.5 | 0.56 | 0.81 | 0.66 | 0.79 | 0.67 | 0.81 | 0.73 | 0.80 |
+| 1 : 1 (plain RRF) | **0.59** | **0.82** | **0.68** | **0.78** | 0.62 | 0.92 | 0.73 | 0.90 |
+| 1 : 1.5 | 0.57 | 0.78 | 0.66 | 0.77 | 0.64 | 0.97 | 0.75 | 0.91 |
+| 1 : 2 | 0.57 | 0.78 | 0.65 | 0.76 | 0.65 | 0.97 | 0.76 | 0.92 |
+| **1 : 3** | 0.56 | 0.80 | 0.65 | 0.76 | **0.68** | **0.97** | **0.78** | **0.94** |
+| 1 : 5 | 0.56 | 0.80 | 0.65 | 0.76 | 0.67 | 0.96 | 0.77 | 0.91 |
+| 0 : 1 (semantic only) | 0.49 | 0.80 | 0.59 | 0.73 | 0.67 | 0.96 | 0.78 | 0.91 |
+
+**Official run #11** (qwen3-8b, 1:3): Recall@1 0.68, Recall@5 0.93, Recall@10 0.96,
+MRR 0.78, in_context 0.92, found 0.98. Per subreddit (Recall@10 / MRR): cscareerquestions
+0.93 / 0.74, developersIndia 0.97 / 0.75, ExperiencedDevs 0.97 / 0.86.
+(It differs from the sweep's row by 1–2 questions: the API's query vectors vary slightly
+from call to call.)
+
+**Conclusions**
+- **Qwen3 with semantic weighted 3×** is the best retrieval so far: the expected thread
+  reaches the LLM in 92–94% of questions (bge-small baseline: 78%). It beats semantic only
+  a little (in_context 0.92 vs 0.91, found 0.98 vs 0.97): BM25 still helps as a tie-breaker
+  and finds a few threads semantic misses.
+- **The weight should follow the embedder's strength.** With bge-small, the two searches are
+  equally good, so plain 1:1 is best and weighting semantic up hurts.
+- **Don't over-read the exact number.** 1.5 to 5 is a plateau that differs by a few
+  questions, and it was tuned on the same 117 questions it's scored on. Read it as
+  "semantic should lead, about 2–3×", not "3 is optimal".
+- Defaults are unchanged (bge-small, 1:1). Switching to Qwen3 + 3× is the user's call
+  (adds ~1.5 s per query and an API dependency); see 8.11 for a local Qwen.
+
 ---
 
 ## Planned
 
-- **RRF weights (8.10):** semantic weighted higher than BM25, or semantic only, with Qwen3.
 - **Local Qwen3-0.6B embedder (8.11):** how much of the gain stays without the API.
 - Then **HyDE** and **reranker** toggles.

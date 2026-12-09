@@ -76,12 +76,27 @@ def retrieve(
         timings[name] = round((time.perf_counter() - started) * 1000, 1)
         return result
 
-    bm25 = timed(
-        "bm25", bm25_search, conn, query, filters, settings.bm25_top_k, settings.bm25_field
+    if settings.bm25_weight == settings.semantic_weight == 0:
+        raise ValueError("BM25_WEIGHT and SEMANTIC_WEIGHT can't both be 0")
+    # A search with weight 0 isn't run at all (saves the API call for API embedders)
+    bm25 = (
+        timed("bm25", bm25_search, conn, query, filters, settings.bm25_top_k, settings.bm25_field)
+        if settings.bm25_weight > 0
+        else []
     )
-    vectors = timed("semantic", semantic, query, filters, settings.semantic_top_k)
+    vectors = (
+        timed("semantic", semantic, query, filters, settings.semantic_top_k)
+        if settings.semantic_weight > 0
+        else []
+    )
 
-    fused = dict(rrf([[i for i, _ in bm25], [i for i, _ in vectors]], k=settings.rrf_k))
+    fused = dict(
+        rrf(
+            [[i for i, _ in bm25], [i for i, _ in vectors]],
+            k=settings.rrf_k,
+            weights=[settings.bm25_weight, settings.semantic_weight],
+        )
+    )
     threads = timed("thread_ids", thread_ids, conn, list(fused))
     chosen = cap_per_thread(list(fused), threads, settings.max_chunks_per_thread)[:top_k]
     sources = timed("fetch", fetch_sources, conn, chosen)

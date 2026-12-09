@@ -84,6 +84,9 @@ class Settings(BaseSettings):
     bm25_field: Literal["text", "body"] = "text"
     semantic_top_k: int = Field(default=50, gt=0)
     rrf_k: int = Field(default=60, gt=0)
+    # How much each search counts in RRF (8.10). 0 turns that search off entirely.
+    bm25_weight: float = Field(default=1.0, ge=0)
+    semantic_weight: float = Field(default=1.0, ge=0)
     final_top_k: int = Field(default=8, gt=0)  # chunks sent to the LLM
     # At most this many of the final chunks from one thread, so one thread can't fill them all
     max_chunks_per_thread: int = Field(default=3, gt=0)

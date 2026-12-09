@@ -53,3 +53,20 @@ def test_cap_per_thread_keeps_order_and_lets_others_up():
 def test_cap_larger_than_any_thread_changes_nothing():
     ranked = ["t1a", "t2a", "t1b"]
     assert cap_per_thread(ranked, {c: c[:2] for c in ranked}, 5) == ranked
+
+
+def test_weights_let_one_list_lead():
+    bm25, semantic = ["A", "B"], ["B", "A"]
+    assert [i for i, _ in rrf([bm25, semantic])] == ["A", "B"]  # tie: first seen wins
+    assert [i for i, _ in rrf([bm25, semantic], weights=[1, 2])] == ["B", "A"]
+    scores = dict(rrf([bm25, semantic], k=60, weights=[1, 2]))
+    assert scores["B"] == pytest.approx(1 / 62 + 2 / 61)
+
+
+def test_zero_weight_ignores_a_list():
+    assert rrf([["A"], ["B"]], weights=[0, 1]) == [("B", pytest.approx(1 / 61))]
+
+
+def test_weights_must_match_lists():
+    with pytest.raises(ValueError):
+        rrf([["A"], ["B"]], weights=[1])

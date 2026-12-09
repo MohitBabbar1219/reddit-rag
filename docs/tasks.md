@@ -255,7 +255,8 @@ reddit-rag/
 - [x] **8.6 Embedder comparison**: re-index and run the eval with 2–3 embedders (bge-small vs a bigger local model vs an API or Qwen3 model); keep the winner. Decided in 6.1: start with bge-small, let the evals pick (T8, runs #8/#10)
   - qwen3-embedding-8b (API, 1024 dims, $0.15 to index): hybrid Recall@10 0.82 → 0.94, in_context 0.78 → 0.90, MRR 0.68 → 0.73. Query embedding 1.5 s vs 4 ms. Collection `chunks_qwen3_8b`; default not switched yet (user's call)
   - With Qwen, semantic alone (MRR 0.78) beats hybrid (0.73)
-- [ ] **8.10 RRF weights**: with Qwen3, weight semantic above BM25 (or semantic only); pick by MRR / in_context
+- [x] **8.10 RRF weights**: with Qwen3, weight semantic above BM25 (or semantic only); pick by MRR / in_context (T9, run #11)
+  - `BM25_WEIGHT` / `SEMANTIC_WEIGHT` (0 skips that search). Qwen3 best at 1:3: Recall@10 0.96, MRR 0.78, in_context 0.92 (beats semantic only slightly). bge-small best at plain 1:1. Defaults unchanged
 - [ ] **8.11 Local Qwen3-0.6B embedder**: re-index locally, compare with 8B and bge-small (latency + quality)
 
 Every eval trial (what changed, the numbers, what we concluded) is logged as a table in `docs/eval-results.md`.
