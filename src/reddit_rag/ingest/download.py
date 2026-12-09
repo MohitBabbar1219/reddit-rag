@@ -9,8 +9,9 @@ Each line in a file is one post or comment as JSON. Files are zstd-compressed.
 Usage:
     uv run python -m reddit_rag.ingest.download developersIndia --from 2026-10 --to 2026-10
 
-Why the API and not the monthly dumps: the dumps contain ALL of Reddit for a month
-(hundreds of GB), while the API can page through just one subreddit.
+Why the API and not the monthly dumps: a dump holds ALL of Reddit for a month
+(~80 GB compressed), and it is sorted by time, so getting one subreddit still means
+downloading the whole thing. The API pages through just one subreddit.
 """
 
 import argparse
@@ -26,8 +27,9 @@ import zstandard
 
 BASE_URL = "https://arctic-shift.photon-reddit.com"
 PAGE_SIZE = 100  # the API's maximum fixed page size
-PAUSE_BETWEEN_REQUESTS = 1.0  # seconds; it's a free service, be polite
-MAX_RETRIES = 5
+MAX_RETRIES = 8
+FIRST_RETRY_WAIT = 2  # seconds; doubles on each retry: 2, 4, 8, 16...
+MAX_RETRY_WAIT = 60  # never wait longer than this for a single retry
 
 # Only ask for the fields we use. Smaller responses, less load on the server.
 # `author` is only used to drop bots during cleaning; it is never stored in Postgres.
@@ -93,8 +95,8 @@ def fetch_page(
 ) -> list[dict]:
     """One page (up to 100 items), oldest first, created in [after, before).
 
-    Retries when the server says to slow down (HTTP 429, or 422 "Timeout"),
-    waiting as long as its X-RateLimit-Reset header says.
+    Retries when the server says to slow down (HTTP 429, or 422 "Timeout") or the
+    connection fails. See retry_wait for how long it waits.
     """
     params = {
         "subreddit": subreddit,
@@ -105,20 +107,39 @@ def fetch_page(
         "fields": ",".join(FIELDS[kind]),
     }
     for attempt in range(1, MAX_RETRIES + 1):
-        response = client.get(f"/api/{kind}/search", params=params)
-        body = response.json()
-        if response.status_code == 200 and body.get("data") is not None:
-            return body["data"]
+        reset = None
+        try:
+            response = client.get(f"/api/{kind}/search", params=params)
+            body = response.json()
+            if response.status_code == 200 and body.get("data") is not None:
+                return body["data"]
+            error = body.get("error") or f"HTTP {response.status_code}"
+            reset = response.headers.get("x-ratelimit-reset")
+        except (httpx.TransportError, ValueError) as e:  # network trouble, or not JSON
+            error = f"{type(e).__name__}: {e}"
 
-        error = body.get("error") or f"HTTP {response.status_code}"
         if attempt == MAX_RETRIES:
             raise ArcticShiftError(f"{kind} after={after}: {error} (gave up after {attempt} tries)")
-        wait = int(response.headers.get("x-ratelimit-reset", 10)) + 1
+        wait = retry_wait(attempt, reset)
         print(
             f"  server says: {error!r}. Waiting {wait}s (try {attempt}/{MAX_RETRIES})", flush=True
         )
         time.sleep(wait)
     raise AssertionError("unreachable")
+
+
+def retry_wait(attempt: int, reset: str | None) -> int:
+    """Seconds to wait before retry number `attempt`.
+
+    Starts short and doubles (2, 4, 8...). The "slow down" errors usually clear in
+    a couple of seconds, so waiting out the full rate-limit reset (often ~50s)
+    every time made downloads ~10x slower. The server's reset time is still the
+    upper bound: there's no point waiting longer than that.
+    """
+    wait = min(FIRST_RETRY_WAIT * 2 ** (attempt - 1), MAX_RETRY_WAIT)
+    if reset is not None and reset.isdigit():
+        wait = min(wait, int(reset) + 1)
+    return wait
 
 
 FetchPage = Callable[[int, int], list[dict]]
@@ -187,7 +208,6 @@ def download(subreddit: str, months: list[str], kinds: list[Kind], data_dir: Pat
                     continue
 
                 def fetch(after: int, before: int, kind: Kind = kind) -> list[dict]:
-                    time.sleep(PAUSE_BETWEEN_REQUESTS)
                     return fetch_page(client, kind, subreddit, after, before)
 
                 began = time.monotonic()

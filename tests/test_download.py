@@ -125,7 +125,32 @@ def test_fetch_page_waits_and_retries_when_told_to_slow_down(monkeypatch):
 
     assert fetch_page(client, "posts", "x", 0, 1) == []
     assert len(seen) == 2
-    assert waits == [8]  # reset time + 1
+    assert waits == [2]  # short first retry, not the full 7s reset
+
+
+def test_retry_wait_doubles_and_is_capped():
+    assert [dl.retry_wait(n, None) for n in range(1, 8)] == [2, 4, 8, 16, 32, 60, 60]
+
+
+def test_retry_wait_never_exceeds_server_reset():
+    assert dl.retry_wait(5, "9") == 10  # 32s would be pointless: limit resets in 9s
+    assert dl.retry_wait(1, "9") == 2
+    assert dl.retry_wait(3, "garbage") == 8
+
+
+def test_fetch_page_retries_network_errors(monkeypatch):
+    monkeypatch.setattr(dl.time, "sleep", lambda s: None)
+    calls = []
+
+    def handler(request):
+        calls.append(request)
+        if len(calls) == 1:
+            raise httpx.ConnectError("connection reset")
+        return httpx.Response(200, json={"data": [{"id": "a"}]})
+
+    client = httpx.Client(base_url="http://test", transport=httpx.MockTransport(handler))
+    assert fetch_page(client, "posts", "x", 0, 1) == [{"id": "a"}]
+    assert len(calls) == 2
 
 
 def test_fetch_page_gives_up_eventually(monkeypatch):

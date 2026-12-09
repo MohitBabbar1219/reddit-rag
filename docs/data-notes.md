@@ -10,8 +10,8 @@ Findings from the Phase 3.1 spike (2026-12-08). What the data looks like and how
 
 | Option | What it is | Verdict |
 |---|---|---|
-| Monthly dumps | One file per month with **all of Reddit** (hundreds of GB per month) | Way too big just to pull 3 subreddits |
-| Per-subreddit dump (Academic Torrents, top 40k subreddits) | One file per subreddit | Only goes up to end of 2024 |
+| Monthly dumps | One file per month with **all of Reddit** (~55–80 GB compressed per month, up to 2026-10) | Sorted by time, not subreddit, so one subreddit still means downloading the whole month. Tested via TorBox streaming: works, ~17 MB/s, but ~2 TB for 3 years to keep ~1–2 GB. Fallback only. |
+| Per-subreddit dump (Academic Torrents, top 40k subreddits) | One file per subreddit | Taken down (checked 2026-12-09), and only went up to end of 2024 anyway |
 | **Arctic Shift API** ✅ | Search posts/comments by subreddit and date range | Covers 2005 up to **this week**. This is also what their own "download tool" uses. |
 
 Because the API is current, we don't need a separate "gap fill" source (task 3.3). Re-running the same downloader for the latest month is enough.
@@ -41,7 +41,7 @@ Posts and comments per year (from the API's `time_series` endpoint):
 Takeaways:
 - **r/cscareerquestions and r/developersIndia are similar in size**, each ~0.6–0.9M items per year before cleaning. r/ExperiencedDevs is about half that.
 - 3 years of all three ≈ 5M raw items. After cleaning it should be much smaller. We'll measure in Phase 4.
-- **Download time matters.** At 100 items per request plus the API's slow-downs, 5M items is ~50,000 requests, i.e. roughly **1–2 days** of downloading. Plan: start with a few months, and grow the range once the pipeline works end to end.
+- **Download time matters.** At 100 items per request plus the API's slow-downs, 5M items is ~50,000 requests, i.e. roughly **1.5 days** at the 2026-12-09 rate (~2,500 items/min). Earlier the same API gave only ~230 items/min, so the rate changes a lot. Plan: start with a few months, and grow the range once the pipeline works end to end.
 
 **r/developersIndia sample** (first 100 posts of Oct 2026):
 - Flairs used on every post: Help (26), General (15), Career (14), I Made This (14), Suggestions (7), Resume Review (6), Interviews (3), Work-Life Balance (2), …
@@ -63,7 +63,7 @@ Takeaways:
 - The server returns `422 {"error": "Timeout. Maybe slow down a bit"}` or `429` when busy.
 - The `X-RateLimit-Reset` header says how many seconds to wait.
 - `limit=auto` (100–1000 items per page) timed out during the spike. `limit=100` worked.
-- Our downloader waits 1s between requests and backs off using that header.
+- The slow-downs usually clear within a couple of seconds, so our downloader retries after 2s, doubling each time (2, 4, 8…), capped at that header's value. Waiting out the full reset every time (often ~50s) made it ~10x slower.
 - It's a free service with no uptime guarantee. For big downloads, be patient.
 
 **Scores are final after ~36 hours.** Items are archived when posted and re-fetched 36 hours later. Before that, `score` and `num_comments` are 0 or 1. Don't use data from the last 2 days.
