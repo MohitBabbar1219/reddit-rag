@@ -289,7 +289,9 @@ Every eval trial (what changed, the numbers, what we concluded) is logged as a t
 
 ## Phase 10: Reranker toggle
 
-- [ ] **10.1** Load the cross-encoder via FastEmbed (model from the 6.1 spike)
+- [x] **10.1** Load the cross-encoder via FastEmbed (model from the 6.1 spike)
+  - `search/rerank.py`: `get_reranker()` (cached) → `Reranker.scores(query, texts)`, one score per text in input order; `RERANK_MODEL` = ms-marco-MiniLM-L-6-v2
+  - Spot check, 5 golden questions × 50 real chunks: ~0.8 s median (0.3–1.1 s); top-scored chunk was from the expected thread in 4 of 5 (the 5th's thread wasn't among the 50)
 - [ ] **10.2** Rerank the top 50 RRF results, keep the top 8
 - [ ] **10.3** Toggle via request param + config default
 - [ ] **10.4** Log rerank time (it's the slow step)
