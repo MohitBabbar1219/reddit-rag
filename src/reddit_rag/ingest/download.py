@@ -27,7 +27,7 @@ import zstandard
 
 BASE_URL = "https://arctic-shift.photon-reddit.com"
 PAGE_SIZE = 100  # the API's maximum fixed page size
-MAX_RETRIES = 8
+MAX_RETRIES = 15  # 2+4+8+16+32 then 60s each: ~10 minutes of patience in total
 FIRST_RETRY_WAIT = 2  # seconds; doubles on each retry: 2, 4, 8, 16...
 MAX_RETRY_WAIT = 60  # never wait longer than this for a single retry
 
