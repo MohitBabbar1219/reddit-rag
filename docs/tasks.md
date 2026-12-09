@@ -146,8 +146,11 @@ reddit-rag/
   - [x] Each part repeats the header (title, or Thread/Replying lines)
 - [x] **5.4 IDs**: deterministic UUID from (thread_id, comment_id, part number) so re-runs don't create duplicates
   - [x] UUIDv5 with a fixed namespace (`chunk_id()`), also used as the Qdrant point ID. Does not depend on the text, so an edited chunk keeps its ID
-- [ ] **5.5 Tests**: a fake thread fixture → expected chunks
-- [ ] **5.6 Eyeball check**: print 20 random chunks and read them
+- [x] **5.5 Tests**: a fake thread fixture → expected chunks (covered while building 5.1–5.4: `tests/test_chunk.py`)
+- [x] **5.6 Eyeball check**: print 20 random chunks and read them
+  - Context lines work: 17/20 read fine on their own, including body-opening context for removed titles
+  - Short low-information replies survive cleaning ("u working for service company?"); their header can make them match title words in BM25. Watch for this in evals (Phase 8)
+  - Minor noise left in: Reddit's escaped quotes (`\>`) and duplicated link text `[url](url)`
 
 **Done when:** `chunks` table is filled and random chunks make sense on their own.
 
