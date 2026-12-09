@@ -49,6 +49,10 @@ class Settings(BaseSettings):
     # Keep a thread only if at least this many of its comments survive.
     clean_min_thread_comments: int = Field(default=1, ge=0)
 
+    # ---------- Chunking (see ingest/chunk.py) ----------
+    # Max length of the "Thread:" and "Replying to:" context lines in comment chunks.
+    chunk_context_chars: int = Field(default=200, gt=0)
+
     # ---------- Retrieval ----------
     bm25_top_k: int = Field(default=50, gt=0)
     semantic_top_k: int = Field(default=50, gt=0)

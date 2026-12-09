@@ -135,9 +135,11 @@ reddit-rag/
 - [x] **5.1 Post chunks**: title + body (`ingest/chunk.py`)
   - [x] Clean the text for search only: drop `&#x200B;` fillers, replace image URLs with `[image]`, collapse blank lines. The stored post text is unchanged
   - [x] No post chunk when both title and body are gone (148 threads); their comments still get chunks
-- [ ] **5.2 Comment chunks**: post title + short snippet of the parent comment + the comment
-  - If the title was removed by mods, use the opening lines of the post body instead
-  - If both title and body are gone (~20% of ExperiencedDevs comments), keep the comment without that context
+- [x] **5.2 Comment chunks**: post title + short snippet of the parent comment + the comment
+  - [x] Format: `Thread: <title>` / `Replying to: <parent snippet>` / blank line / comment. Top-level comments get no "Replying to" line
+  - [x] If the title was removed by mods, use the opening lines of the post body instead
+  - [x] If both title and body are gone, keep the comment without the thread line
+  - [x] Context lines are cut at a word boundary, max `CHUNK_CONTEXT_CHARS` (200)
 - [ ] **5.3 Long text**: split very long posts/comments at paragraph boundaries (max length in config)
 - [ ] **5.4 IDs**: deterministic UUID from (thread_id, comment_id, part number) so re-runs don't create duplicates
 - [ ] **5.5 Tests**: a fake thread fixture → expected chunks
