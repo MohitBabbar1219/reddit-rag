@@ -120,3 +120,12 @@ def test_apply_review_drops_edits_and_numbers():
 def test_apply_review_rejects_mistakes(review):
     with pytest.raises(ValueError):
         golden.apply_review(drafts(), review)
+
+
+@pytest.mark.parametrize(
+    "body, expected",
+    [("\n\n  Handling offshore teams in AI age\nI'm given...", "Handling offshore teams in AI age"),
+     ("word " * 40, ("word " * 24).strip() + "…"), ("", "")],
+)  # fmt: skip
+def test_opening(body, expected):
+    assert golden.opening(body) == expected
