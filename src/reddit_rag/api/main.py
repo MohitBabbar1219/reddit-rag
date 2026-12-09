@@ -64,7 +64,9 @@ def source_out(number: int, source: Source) -> dict:
 
 def run_retrieval(request: SearchRequest) -> pipeline.Retrieval:
     with postgres.connect() as conn:
-        return pipeline.retrieve(conn, request.query, request.filters(), request.top_k)
+        return pipeline.retrieve(
+            conn, request.query, request.filters(), request.top_k, hyde=request.hyde
+        )
 
 
 @app.post("/search")
@@ -116,7 +118,9 @@ def ask(request: AskRequest) -> AskResponse:
             model=reply.model,
             input_tokens=reply.input_tokens,
             output_tokens=reply.output_tokens,
-            cost_usd=reply.cost_usd,
+            cost_usd=(reply.cost_usd or 0.0) + result.hyde_cost_usd
+            if reply.cost_usd is not None or result.hyde_cost_usd
+            else None,
         ),  # fmt: skip
         timings_ms=timings,
     )

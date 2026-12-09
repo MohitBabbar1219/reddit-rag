@@ -123,3 +123,34 @@ def test_llm_down_is_502(fake):
 def test_no_api_key_is_503(fake):
     fake["answer"] = LLMNotConfigured("OPENROUTER_API_KEY is not set")
     assert client.post("/ask", json={"query": "q"}).status_code == 503
+
+
+@pytest.mark.parametrize("value, expected", [(True, True), (False, False), (None, None)])
+def test_hyde_param_passes_through(fake, value, expected):
+    body = {"query": "q"} | ({} if value is None else {"hyde": value})
+    assert client.post("/search", json=body).status_code == 200
+    assert client.post("/ask", json=body).status_code == 200
+    assert [r.hyde for r in fake["requests"]] == [expected, expected]
+
+
+def test_run_retrieval_hands_hyde_to_the_pipeline(monkeypatch):
+    from contextlib import nullcontext
+
+    seen = {}
+
+    def fake_retrieve(conn, query, filters, top_k, *, hyde):
+        seen.update(query=query, top_k=top_k, hyde=hyde)
+        return retrieval()
+
+    monkeypatch.setattr(api.postgres, "connect", lambda: nullcontext(None))
+    monkeypatch.setattr(api.pipeline, "retrieve", fake_retrieve)
+    api.run_retrieval(api.SearchRequest(query="q", top_k=4, hyde=True))
+    assert seen == {"query": "q", "top_k": 4, "hyde": True}
+
+
+def test_ask_cost_includes_hyde(fake, monkeypatch):
+    from dataclasses import replace
+
+    monkeypatch.setattr(api, "run_retrieval", lambda r: replace(retrieval(), hyde_cost_usd=0.0001))
+    usage = client.post("/ask", json={"query": "q", "hyde": True}).json()["usage"]
+    assert usage["cost_usd"] == pytest.approx(0.0031)

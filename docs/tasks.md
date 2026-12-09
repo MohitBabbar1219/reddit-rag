@@ -274,7 +274,9 @@ Every eval trial (what changed, the numbers, what we concluded) is logged as a t
   - `retrieve(..., hyde=None)` (None = `HYDE_ENABLED`); fake answer embedded as a document (no Qwen query instruction, as in the HyDE paper)
   - If writing it fails, search falls back to the question; `Retrieval` keeps `hyde_text`, `hyde_error`, `hyde_cost_usd`, and a `hyde` timing
   - Spot check, 6 questions: same rank on 5, q002 worse (#1 → #19); HyDE adds ~2–3 s. Full answer in 9.5
-- [ ] **9.3** Toggle via request param + config default
+- [x] **9.3** Toggle via request param + config default
+  - `"hyde": true|false` on `/search` and `/ask` (omitted = `HYDE_ENABLED`, default off); `/ask` usage cost includes HyDE's
+  - Live check: works, adds ~1.8–2.8 s (`hyde` in `timings_ms`)
 - [ ] **9.4** Show the generated text in the `/search` debug output
 - [ ] **9.5** Run evals: HyDE on vs off
 

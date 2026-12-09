@@ -15,6 +15,11 @@ class SearchRequest(BaseModel):
     after: datetime | None = Field(default=None, description="Created at or after (ISO 8601)")
     before: datetime | None = Field(default=None, description="Created before (ISO 8601)")
     top_k: int | None = Field(default=None, ge=1, le=50, description="Default: FINAL_TOP_K")
+    hyde: bool | None = Field(
+        default=None,
+        description="Search with an LLM-written fake answer (HyDE, adds ~2-3 s). "
+        "Default: HYDE_ENABLED",
+    )
 
     @model_validator(mode="after")
     def check(self):
@@ -31,7 +36,7 @@ class SearchRequest(BaseModel):
 
 
 class AskRequest(SearchRequest):
-    pass  # same fields for now; HyDE/rerank toggles arrive in Phases 9-10
+    pass  # same fields for now; the rerank toggle arrives in Phase 10
 
 
 class SourceOut(BaseModel):
@@ -61,10 +66,10 @@ class SearchResponse(BaseModel):
 
 
 class Usage(BaseModel):
-    model: str
+    model: str  # the answer model
     input_tokens: int
     output_tokens: int
-    cost_usd: float | None
+    cost_usd: float | None  # answer + HyDE (if on), as charged by OpenRouter
 
 
 class AskResponse(BaseModel):
