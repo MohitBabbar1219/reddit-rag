@@ -144,7 +144,8 @@ reddit-rag/
   - [x] Max 2,000 chars per chunk (`CHUNK_MAX_CHARS`): ~512 tokens, the most bge-base and bge-reranker read
   - [x] Split between paragraphs, then sentences, then words; markdown headings stay with their section
   - [x] Each part repeats the header (title, or Thread/Replying lines)
-- [ ] **5.4 IDs**: deterministic UUID from (thread_id, comment_id, part number) so re-runs don't create duplicates
+- [x] **5.4 IDs**: deterministic UUID from (thread_id, comment_id, part number) so re-runs don't create duplicates
+  - [x] UUIDv5 with a fixed namespace (`chunk_id()`), also used as the Qdrant point ID. Does not depend on the text, so an edited chunk keeps its ID
 - [ ] **5.5 Tests**: a fake thread fixture → expected chunks
 - [ ] **5.6 Eyeball check**: print 20 random chunks and read them
 

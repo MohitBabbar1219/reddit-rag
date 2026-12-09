@@ -16,6 +16,7 @@ untouched in the `threads` and `comments` tables; that's what we show and cite.
 """
 
 import re
+import uuid
 from dataclasses import dataclass
 from datetime import datetime
 
@@ -32,6 +33,21 @@ WHITESPACE = re.compile(r"\s+")
 SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
 
 
+# Fixed namespace for chunk IDs. Never change it: every existing ID would change.
+CHUNK_ID_NAMESPACE = uuid.uuid5(uuid.NAMESPACE_URL, "reddit-rag/chunk")
+
+
+def chunk_id(thread_id: str, comment_id: str | None, part: int) -> uuid.UUID:
+    """The same chunk always gets the same ID, on every run and every machine.
+
+    Built from WHAT the chunk is (which post or comment, which part), not from
+    its text: when a score or a cleaning rule changes and we re-run, the chunk
+    keeps its ID, so Postgres and Qdrant update it instead of adding a duplicate.
+    The same ID is used as the point ID in Qdrant.
+    """
+    return uuid.uuid5(CHUNK_ID_NAMESPACE, f"{thread_id}/{comment_id or ''}/{part}")
+
+
 @dataclass(frozen=True)
 class Sizes:
     """Length limits, in characters. Defaults live in config.py (CHUNK_* env vars)."""
@@ -46,7 +62,7 @@ class Sizes:
 
 @dataclass(frozen=True)
 class Chunk:
-    """One searchable piece of text. Fields match the `chunks` table (the id comes in 5.4)."""
+    """One searchable piece of text. Fields match the `chunks` table."""
 
     thread_id: str
     comment_id: str | None  # None for a post chunk
@@ -55,6 +71,10 @@ class Chunk:
     text: str
     subreddit: str
     created_utc: datetime
+
+    @property
+    def id(self) -> uuid.UUID:
+        return chunk_id(self.thread_id, self.comment_id, self.part)
 
 
 def search_text(text: str) -> str:

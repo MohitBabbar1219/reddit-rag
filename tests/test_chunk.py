@@ -1,3 +1,5 @@
+import uuid
+from dataclasses import replace
 from datetime import UTC, datetime
 
 import pytest
@@ -5,6 +7,7 @@ import pytest
 from reddit_rag.config import Settings
 from reddit_rag.ingest.chunk import (
     Sizes,
+    chunk_id,
     comment_chunks,
     post_chunks,
     search_text,
@@ -255,3 +258,35 @@ def test_long_comment_parts_each_repeat_the_header():
 def test_title_only_post_is_not_given_an_empty_header():
     (chunk,) = post_chunks(thread(body=""), SIZES)
     assert chunk.text == "How do you handle on-call?"
+
+
+# ---------- IDs (5.4) ----------
+
+
+def test_chunk_id_is_stable_across_runs():
+    # A fixed value: if this ever changes, every chunk in Postgres and Qdrant gets a new ID
+    assert chunk_id("p1", "c1", 0) == uuid.UUID("1ca20930-521c-57ad-9408-00c1dc048e97")
+
+
+def test_chunk_id_differs_by_thread_comment_and_part():
+    ids = {
+        chunk_id("p1", None, 0),  # post
+        chunk_id("p1", None, 1),  # post, second part
+        chunk_id("p1", "c1", 0),  # comment
+        chunk_id("p1", "c1", 1),
+        chunk_id("p1", "c2", 0),
+        chunk_id("p2", None, 0),
+    }
+    assert len(ids) == 6
+
+
+def test_chunk_id_does_not_depend_on_text():
+    chunk = post_chunk(thread())
+    edited = replace(chunk, text="completely different text")
+    assert chunk.id == edited.id
+
+
+def test_chunk_has_its_id():
+    chunk = post_chunk(thread())
+    assert chunk.id == chunk_id("p1", None, 0)
+    assert chunk.id.version == 5
