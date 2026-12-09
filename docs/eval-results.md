@@ -301,8 +301,48 @@ from call to call.)
   Accepted cost: ~1.5 s (up to ~3 s) per query and an OpenRouter dependency for search.
   A local Qwen3-0.6B was considered and not pursued.
 
+## T10: HyDE on vs off (2026-12-10) — eval runs #12, #13
+
+**Change:** HyDE (9.1–9.4): `glm-5.3-flash` writes a 60–120 word Reddit-style answer, and
+semantic search uses it (embedded as a document) instead of the question; BM25 keeps the
+question. Everything else as T9 (Qwen3-8B, BM25:semantic 1:3). Retrieval only; HyDE cost
+~$0.01 for 117 questions, +~2–3 s per question.
+
+| | Recall@1 | Recall@5 | Recall@10 | MRR | in_context | found |
+|---|---|---|---|---|---|---|
+| **HyDE off** (run #12) | **0.68** | **0.92** | **0.97** | **0.79** | **0.93** | **0.98** |
+| HyDE on (run #13) | 0.57 | 0.78 | 0.82 | 0.67 | 0.79 | 0.97 |
+
+HyDE on: expected thread ranked lower in 37 questions, higher in 8; dropped out of the LLM's
+context in 18 questions, newly in context in 1.
+
+**Other ways of using HyDE** (fake answers generated once and reused; same fusion as the pipeline):
+
+| Variant | Qwen3 MRR | Qwen3 in_context | bge-small MRR | bge-small in_context |
+|---|---|---|---|---|
+| Off (question only) | **0.78** | **0.93** | **0.68** | **0.78** |
+| HyDE for semantic (9.2 design) | 0.68 | 0.81 | 0.59 | 0.74 |
+| HyDE for semantic and BM25 | 0.60 | 0.75 | 0.41 | 0.56 |
+| Question + HyDE as an extra list (weight 1) | 0.76 | 0.93 | 0.64 | 0.78 |
+| Question + HyDE, equal weight | 0.73 | 0.89 | 0.64 | 0.78 |
+
+**Conclusions**
+- **HyDE hurts in every form, on both embedders.** Keep `HYDE_ENABLED=false`. The toggle
+  stays: it's cheap, and `/search` shows the fake text for debugging.
+- **Why:** HyDE helps when questions are short and vague and the embedder can't bridge
+  question-style and answer-style text. Here (a) Qwen3 is trained with a query instruction
+  for exactly that, and (b) our questions are specific (they name the company, level,
+  situation). The fake answer invents details (Neo4j, debuggers, race conditions) that pull
+  search toward *other* threads on the same broad topic. q002 shows it: #1 → #19.
+- **BM25 on the fake answer is worst** (Qwen MRR 0.60): BM25 matches exact words, and
+  invented words are exactly what it shouldn't match. This settles 9.2's open question.
+- **Even bge-small doesn't benefit**, so it's not just "the strong embedder doesn't need it".
+- Caveat: the golden questions were written by an LLM from each thread, so they're more
+  specific than many real user queries. HyDE might help very short queries ("is it worth
+  it?"); not measured here.
+
 ---
 
 ## Planned
 
-- **HyDE** and **reranker** toggles (Phases 9–10), measured against T9's setup.
+- **Reranker** toggle (Phase 10), measured against T10's HyDE-off setup (run #12).

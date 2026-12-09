@@ -280,7 +280,8 @@ Every eval trial (what changed, the numbers, what we concluded) is logged as a t
 - [x] **9.4** Show the generated text in the `/search` debug output
   - `/search` returns `hyde_text` (and `hyde_error` if HyDE failed); both null when HyDE is off
   - Also fixed: posts whose title mods removed now get the post's opening (≤120 chars) as `thread_title` in /search, /ask and citations, instead of an empty string
-- [ ] **9.5** Run evals: HyDE on vs off
+- [x] **9.5** Run evals: HyDE on vs off (T10, runs #12/#13)
+  - HyDE hurts: MRR 0.785 → 0.668, in_context 0.93 → 0.79 (37 questions worse, 8 better). Also tried HyDE for BM25 (worst), HyDE as an extra list next to the question, and bge-small: off wins every time. `HYDE_ENABLED` stays false; toggle kept
 
 **Done when:** the HyDE row of the matrix is filled in.
 
