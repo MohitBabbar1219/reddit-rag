@@ -236,10 +236,11 @@ reddit-rag/
   - [x] Spot-check 10 judge verdicts by hand to make sure the judge is reasonable: checked 17, agree with 14 (`docs/data-notes.md`). Slightly strict
   - Strict JSON schemas (structured outputs) after plain JSON mode broke on an unescaped quote. Refusals skip faithfulness
   - Answers vary between runs even at temperature 0: treat differences of a few points as noise
-- [ ] **8.4 Runner**
-  - [ ] `make eval CONFIG=...` runs the golden set through the pipeline
-  - [ ] Saves every run (config + per-question results + totals) to `eval_runs` / `eval_results` tables
-  - [ ] Prints a summary table
+- [x] **8.4 Runner** (`eval/runner.py`, migration `003_eval_tables.sql`)
+  - [x] `make eval CONFIG=...` runs the golden set through the pipeline. `CONFIG="answer_model=x rrf_k=40"` overrides settings for one run; also `MODE=retrieval` (free, ~5 s), `LABEL=`, `LIMIT=`
+  - [x] Saves every run (config + per-question results + totals) to `eval_runs` / `eval_results` tables. Failed questions keep their error; the run goes on
+  - [x] Prints a summary table, overall and per subreddit
+  - Answers + judging run 6 questions at a time: 5 questions in 12 s, ~$0.018 per question
 - [ ] **8.5 Baseline**: run with both toggles off and record the numbers
 - [ ] **8.7 BM25 without the header**: test indexing only the comment itself for keyword search (semantic keeps the Thread/Replying header), to stop one thread's title matching all its comments (found in 7.1)
 - [ ] **8.8 Answer model comparison**: run the full eval with the current `ANSWER_MODEL` (glm-5.4), then with a cheaper model **that the user picks**. Compare faithfulness, citation accuracy, relevance, refusals, cost and time; keep the cheaper one if quality holds

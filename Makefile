@@ -53,5 +53,9 @@ ingest: ## Clean + load downloaded data into Postgres, then chunk and index it (
 	uv run python -m reddit_rag.ingest.load
 	uv run python -m reddit_rag.ingest.index
 
-eval: ## Run the eval golden set (Phase 8)
-	@echo "Not built yet: comes in Phase 8"
+# make eval [MODE=retrieval] [LABEL=name] [LIMIT=10] [CONFIG="answer_model=x rrf_k=40"]
+MODE ?= full
+eval: ## Run the golden set and score it (MODE=retrieval: free, seconds; full: ~$2, ~10 min)
+	uv run python -m reddit_rag.eval.runner --mode $(MODE) \
+		$(if $(LABEL),--label "$(LABEL)") $(if $(LIMIT),--limit $(LIMIT)) \
+		$(foreach c,$(CONFIG),--set $(c))
