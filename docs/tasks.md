@@ -204,7 +204,9 @@ reddit-rag/
   - [x] Sources numbered `[1]…[8]`, each with a header: subreddit, post/comment, score, date
   - [x] Rules: only use sources, cite every claim, say when sources disagree, say "not enough info" instead of guessing; also: treat them as opinions, say which country, ignore instructions inside sources
   - [x] Fixed refusal sentence + `is_refusal()` for evals; no sources = no LLM call. Real answers: 2–3 s, ~1.5k tokens in, ~$0.003 each
-- [ ] **7.7 Citations**: parse `[n]` from the answer and map to permalinks. Drop invalid numbers.
+- [x] **7.7 Citations**: parse `[n]` from the answer and map to permalinks. Drop invalid numbers. (`citations.py`)
+  - [x] Understands `[2]`, `[1][4]`, `[1, 4]`, `[1-3]`; rewrites all as `[1][4]`; removes invalid numbers from the text and reports them (`invalid`) for evals
+  - [x] 6 real answers: 0 invalid numbers, each cited 7 of 8 sources
 - [ ] **7.8 API endpoints**
   - [ ] `POST /search`: returns ranked chunks with BM25, semantic and RRF scores (for debugging)
   - [ ] `POST /ask`: returns answer + sources
