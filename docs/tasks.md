@@ -185,11 +185,13 @@ reddit-rag/
 - [x] **7.1 BM25 search**: `bm25_search(query, filters, k=50) -> [(chunk_id, score)]` (`search/bm25.py`, filters in `search/filters.py`)
   - [x] Filters: subreddits, date range, flair (flair via the thread). 6–30 ms on Sep+Oct
   - Found: the "Thread:" header repeats the title in every comment chunk, so one thread whose title matches can fill most of the top 50 (35 of 50 for "on-call rotations"). Decide a fix before/with 7.3
-- [ ] **7.2 Semantic search**: `semantic_search(query, filters, k=50) -> [(chunk_id, score)]`
-  - [ ] Filters: subreddit, date range, flair
+- [x] **7.2 Semantic search**: `semantic_search(query, filters, k=50) -> [(chunk_id, score)]` (`search/semantic.py`)
+  - [x] Filters: subreddit, date range, flair, applied inside the vector search (not after the limit)
+  - [x] 10–20 ms per query once warm; results spread over 16–25 threads per top 50
 - [ ] **7.3 RRF**
   - [ ] `rrf(list_a, list_b, k=60) -> ranked chunk_ids`
   - [ ] Unit tests, including the worked example from the design doc (A = 0.0315, B = 0.0164)
+  - [ ] Cap chunks per thread (e.g. 3, in config) when picking the final results, so one thread can't fill the top 8 (found in 7.1)
 - [ ] **7.4 Fetch**: get full text + permalinks for the top 8 IDs from Postgres
 - [ ] **7.5 LLM client**
   - [ ] `openai` SDK pointed at OpenRouter's base URL
@@ -225,6 +227,7 @@ reddit-rag/
   - [ ] Saves every run (config + per-question results + totals) to `eval_runs` / `eval_results` tables
   - [ ] Prints a summary table
 - [ ] **8.5 Baseline**: run with both toggles off and record the numbers
+- [ ] **8.7 BM25 without the header**: test indexing only the comment itself for keyword search (semantic keeps the Thread/Replying header), to stop one thread's title matching all its comments (found in 7.1)
 - [ ] **8.6 Embedder comparison**: re-index and run the eval with 2–3 embedders (bge-small vs a bigger local model vs an API or Qwen3 model); keep the winner. Decided in 6.1: start with bge-small, let the evals pick
 
 **Done when (M2):** one command produces the baseline row of the toggle matrix.
