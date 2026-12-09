@@ -220,6 +220,7 @@ reddit-rag/
   - [ ] Saves every run (config + per-question results + totals) to `eval_runs` / `eval_results` tables
   - [ ] Prints a summary table
 - [ ] **8.5 Baseline**: run with both toggles off and record the numbers
+- [ ] **8.6 Embedder comparison**: re-index and run the eval with 2–3 embedders (bge-small vs a bigger local model vs an API or Qwen3 model); keep the winner. Decided in 6.1: start with bge-small, let the evals pick
 
 **Done when (M2):** one command produces the baseline row of the toggle matrix.
 
