@@ -115,9 +115,10 @@ reddit-rag/
   - [x] Drop low-quality comments: keep if score ≥ 2, or score ≥ 1 and ≥ 100 chars (in config)
   - [x] Drop self-promo posts ("I Made This" flair)
   - [x] Drop threads with fewer than N surviving comments (N = 1, in config)
-- [ ] **4.3 Thread trees**
-  - [ ] Group comments by `link_id`, link each to its parent via `parent_id`
-  - [ ] Handle orphans (parent was filtered out): attach to the post
+- [x] **4.3 Thread trees** (`ingest/threads.py`)
+  - [x] Group comments by `link_id`, link each to its parent via `parent_id`
+  - [x] Handle orphans (parent was filtered out): re-link to the nearest surviving ancestor, or the post if none survived
+  - [x] Load all downloaded months of a subreddit together, so comments find posts from the previous month
 - [ ] **4.4 Load to Postgres**
   - [ ] Upsert threads and comments (re-running is safe)
 - [ ] **4.5 Stats**
