@@ -52,7 +52,8 @@ def test_query_gets_prefix_documents_dont():
 
 
 def test_default_model_has_its_query_prefix():
-    assert QUERY_PREFIXES[Settings(_env_file=None).embed_model] == BGE_QUERY_PREFIX
+    assert QUERY_PREFIXES[Settings(_env_file=None).embed_model].startswith("Instruct: ")
+    assert QUERY_PREFIXES["BAAI/bge-small-en-v1.5"] == BGE_QUERY_PREFIX
 
 
 # ---------- The real model (skipped until it's been downloaded once) ----------

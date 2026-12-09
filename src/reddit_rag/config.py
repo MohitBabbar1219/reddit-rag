@@ -21,7 +21,9 @@ class Settings(BaseSettings):
     # ---------- Storage ----------
     database_url: str = "postgresql://rag:rag@localhost:5432/reddit_rag"
     qdrant_url: str = "http://localhost:6333"
-    qdrant_collection: str = "chunks"
+    # Each embed model needs its own collection: vectors from different models can't mix.
+    # "chunks" holds the old bge-small vectors (kept for comparison).
+    qdrant_collection: str = "chunks_qwen3_8b"
 
     # ---------- LLM (OpenRouter) ----------
     # Optional here so ingestion and tests work without a key.
@@ -41,21 +43,21 @@ class Settings(BaseSettings):
     llm_timeout_s: float = Field(default=60, gt=0)  # per attempt
     llm_max_retries: int = Field(default=3, ge=0)  # on timeouts, 429s and 5xx errors
 
-    # ---------- Embedding + local models (FastEmbed) ----------
-    # Picked in the 6.1 spike (docs/data-notes.md): bge-small scored the same as
-    # bge-base/large on our test and embeds 3-5x faster.
-    # "fastembed" runs on this machine; "openrouter" calls an API model (8.6),
-    # e.g. EMBED_MODEL=qwen/qwen3-embedding-8b EMBED_DIM=1024.
-    embed_provider: Literal["fastembed", "openrouter"] = "fastembed"
-    embed_model: str = "BAAI/bge-small-en-v1.5"
-    # Length of each vector the embed model produces (bge-small = 384, bge-base = 768).
-    # Must match the model, or Qdrant will reject the vectors. API models that can
+    # ---------- Embedding + local models ----------
+    # Qwen3-Embedding-8B via OpenRouter, chosen in 8.6 (docs/eval-results.md T8): thread
+    # in the LLM's context 78% -> 90% vs bge-small. Costs ~1.5 s per query and needs
+    # OPENROUTER_API_KEY. Local alternative (6.1's pick): EMBED_PROVIDER=fastembed
+    # EMBED_MODEL=BAAI/bge-small-en-v1.5 EMBED_DIM=384 QDRANT_COLLECTION=chunks
+    # SEMANTIC_WEIGHT=1.
+    embed_provider: Literal["fastembed", "openrouter"] = "openrouter"
+    embed_model: str = "qwen/qwen3-embedding-8b"
+    # Length of each vector the embed model produces (bge-small = 384, Qwen3 up to 4096).
+    # Must match the collection, or Qdrant will reject the vectors. API models that can
     # shorten their vectors (Qwen3) are asked for exactly this many.
-    embed_dim: int = Field(default=384, gt=0)
+    embed_dim: int = Field(default=1024, gt=0)
     # API embedders: requests in flight at once. Lower it if the provider returns 429s
     # (Qwen3's provider did at 8 on our longest chunks).
     embed_workers: int = Field(default=4, gt=0)
-    # Each embed model needs its own collection: vectors from different models can't mix.
     rerank_model: str = "Xenova/ms-marco-MiniLM-L-6-v2"
     # Where downloaded model files are stored, so they download only once.
     # On the Mac: ./models (git-ignored). In Docker: /models (a named volume).
@@ -85,8 +87,9 @@ class Settings(BaseSettings):
     semantic_top_k: int = Field(default=50, gt=0)
     rrf_k: int = Field(default=60, gt=0)
     # How much each search counts in RRF (8.10). 0 turns that search off entirely.
+    # Semantic leads 3:1 because Qwen3 is the stronger search (T9). Use 1 with bge-small.
     bm25_weight: float = Field(default=1.0, ge=0)
-    semantic_weight: float = Field(default=1.0, ge=0)
+    semantic_weight: float = Field(default=3.0, ge=0)
     final_top_k: int = Field(default=8, gt=0)  # chunks sent to the LLM
     # At most this many of the final chunks from one thread, so one thread can't fill them all
     max_chunks_per_thread: int = Field(default=3, gt=0)

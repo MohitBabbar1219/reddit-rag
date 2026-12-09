@@ -297,12 +297,12 @@ from call to call.)
 - **Don't over-read the exact number.** 1.5 to 5 is a plateau that differs by a few
   questions, and it was tuned on the same 117 questions it's scored on. Read it as
   "semantic should lead, about 2–3×", not "3 is optimal".
-- Defaults are unchanged (bge-small, 1:1). Switching to Qwen3 + 3× is the user's call
-  (adds ~1.5 s per query and an API dependency); see 8.11 for a local Qwen.
+- **Adopted as the new default** (2026-12-09): Qwen3-8B via API + semantic weight 3.
+  Accepted cost: ~1.5 s (up to ~3 s) per query and an OpenRouter dependency for search.
+  A local Qwen3-0.6B was considered and not pursued.
 
 ---
 
 ## Planned
 
-- **Local Qwen3-0.6B embedder (8.11):** how much of the gain stays without the API.
-- Then **HyDE** and **reranker** toggles.
+- **HyDE** and **reranker** toggles (Phases 9–10), measured against T9's setup.

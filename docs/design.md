@@ -297,6 +297,8 @@ Note: Qdrant itself does not create vectors, it only stores and searches them. F
 
 **Which models:** picked in the 6.1 spike (details and timings in `data-notes.md`). `bge-m3` turned out not to be available in FastEmbed. Embedder: `bge-small-en-v1.5` (384 dims): it scored the same as bge-base and bge-large on our test and is 3–5× faster. Reranker: `ms-marco-MiniLM-L-6-v2`: the same gain as the biggest rerankers at ~0.4 s per query. The model names are just config.
 
+**Update (8.6/8.10, 2026-12-09):** the real evals replaced bge-small with **`qwen/qwen3-embedding-8b` via OpenRouter** (1,024 dims, collection `chunks_qwen3_8b`): the expected thread reaches the LLM in ~92% of questions vs 78%, with semantic weighted 3× BM25 in RRF. Trade-off: ~1.5 s (up to ~3 s) per query and a dependency on OpenRouter for search. bge-small's collection `chunks` is kept as a local fallback (see `config.py`). See `eval-results.md` T8/T9.
+
 ### 6.8 Postgres as the source of truth (citations)
 
 **Decision:** Qdrant and BM25 only return chunk IDs. The full text, author context and permalinks always come from Postgres.
