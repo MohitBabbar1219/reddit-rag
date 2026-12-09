@@ -244,7 +244,8 @@ reddit-rag/
 - [x] **8.5 Baseline**: run with both toggles off and record the numbers (`docs/eval-results.md` T4, eval run #3): Recall@10 0.82, MRR 0.68, faithfulness 0.91, citation accuracy 0.89, relevance 0.77; 3 min, $2.24
   - 64% of unsupported claims are 3 prompt issues (parent words credited to replier, guessed country, overgeneralised) → prompt fix trial
   - Runner fix: answer kept when judging fails (q047)
-- [ ] **8.7 BM25 without the header**: test indexing only the comment itself for keyword search (semantic keeps the Thread/Replying header), to stop one thread's title matching all its comments (found in 7.1)
+- [x] **8.7 BM25 without the header**: test indexing only the comment itself for keyword search (semantic keeps the Thread/Replying header), to stop one thread's title matching all its comments (found in 7.1) (T7, runs #8/#9)
+  - Worse: hybrid MRR 0.68 → 0.61, BM25 alone 0.62 → 0.48. The title is what matches the question; the per-thread cap already fixed the 7.1 problem. Kept the header; `BM25_FIELD` toggle + `chunks.body` (migration 004) stay for later tests
 - [x] **8.9 Answer prompt fixes**: explain "Replying to:" is the parent's words, only name a country when the source says it, no "most/consensus" from one or two comments. Re-run and compare with T4 (T5, run #4)
   - Faithfulness 0.91 → 0.95, citation accuracy 0.89 → 0.93, unsupported claims 100 → 57, guessed countries 18 → 0; relevance 0.77 → 0.75 (more honest "sources don't say"). Kept v2
   - Also: answers stuck in a repetition loop (2/117) are detected and retried once

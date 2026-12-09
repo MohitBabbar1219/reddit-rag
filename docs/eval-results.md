@@ -191,8 +191,38 @@ Per subreddit (faithfulness / relevance): cscareerquestions 0.96 / 0.73, develop
   do say") might close the gap and would be worth a trial if cost matters.
 - Answer cost is a small part of eval cost: the Sonnet judge is ~$1.80 of each run.
 
+## T7: BM25 with vs without the comment header (2026-12-09) — eval runs #8, #9
+
+**Question:** every comment chunk starts with "Thread: <title>" (and "Replying to: <parent>"
+for replies). In 7.1 one thread's title matched all its comments in BM25. Does keyword search
+work better on the comment's own words only?
+
+**Change:** migration 004 adds `chunks.body` (the chunk without that header, computed by
+Postgres) to the BM25 index; `BM25_FIELD=text|body` picks which one keyword search reads.
+Semantic search keeps the header either way. Retrieval only, no LLM, $0.
+
+| | Recall@1 | Recall@5 | Recall@10 | MRR | in_context | found |
+|---|---|---|---|---|---|---|
+| BM25 only, with header (`text`) | **0.53** | **0.73** | **0.76** | **0.62** | **0.74** | **0.88** |
+| BM25 only, without header (`body`) | 0.39 | 0.59 | 0.68 | 0.48 | 0.63 | 0.83 |
+| **Hybrid, with header (current)** | **0.59** | **0.76** | **0.82** | **0.68** | **0.78** | **0.93** |
+| Hybrid, without header | 0.50 | 0.74 | 0.81 | 0.61 | 0.77 | 0.91 |
+
+Without the header, BM25 ranks the expected thread lower in 44 questions and higher in 12.
+
+**Conclusions**
+- **Keep the header** (`BM25_FIELD=text`, the default). Removing it costs 0.07 MRR in hybrid
+  and 0.14 in BM25 alone.
+- Why: questions are about what a thread is about, and the title says that best. Most
+  comments don't repeat the title's key words ("TCS", "notice period"), so without the
+  header, BM25 can only find a thread through its post chunk.
+- The 7.1 problem (one thread filling the results) is already handled by the max 3 chunks
+  per thread cap, so the header's downside no longer costs anything.
+- The toggle stays (cheap) for later experiments, e.g. keeping "Thread:" but dropping
+  "Replying to:".
+
 ---
 
 ## Planned
 
-- **BM25 without the header (8.7)**, **embedders (8.6)**, then **HyDE** and **reranker** toggles.
+- **Embedders (8.6)**, then **HyDE** and **reranker** toggles.

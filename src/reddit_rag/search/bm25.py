@@ -4,6 +4,7 @@ Good at exact words: company names, "notice period", "L5", "TCS".
 Returns chunk IDs and BM25 scores, best first. The text is fetched later (task 7.4).
 """
 
+from typing import Literal
 from uuid import UUID
 
 import psycopg
@@ -13,7 +14,11 @@ from reddit_rag.search.filters import NO_FILTERS, Filters
 
 
 def bm25_search(
-    conn: psycopg.Connection, query: str, filters: Filters = NO_FILTERS, k: int = 50
+    conn: psycopg.Connection,
+    query: str,
+    filters: Filters = NO_FILTERS,
+    k: int = 50,
+    field: Literal["text", "body"] = "text",
 ) -> list[tuple[UUID, float]]:
     """Top-k chunks matching ANY of the query's words, ranked by BM25.
 
@@ -21,13 +26,18 @@ def bm25_search(
     quotes, "AND", "C++" or "?" is safe. Words are stemmed and lower-cased the
     same way the index was built ("negotiating" matches "negotiate").
 
+    `field`: "text" searches the whole chunk, "body" skips a comment's
+    Thread/Replying-to header (migration 004, task 8.7).
+
     Note: filters on subreddit add a constant to every score. Order is unaffected,
     and RRF only uses order, so we don't correct for it.
     """
     if not query.strip():
         return []
 
-    conditions = [sql.SQL("text ||| %s")]
+    if field not in ("text", "body"):
+        raise ValueError(f"unknown BM25 field: {field!r}")
+    conditions = [sql.SQL("{} ||| %s").format(sql.Identifier(field))]
     params: list = [query]
     if filters.subreddit_keys:
         conditions.append(sql.SQL("subreddit = ANY(%s)"))

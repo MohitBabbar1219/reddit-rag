@@ -76,7 +76,9 @@ def retrieve(
         timings[name] = round((time.perf_counter() - started) * 1000, 1)
         return result
 
-    bm25 = timed("bm25", bm25_search, conn, query, filters, settings.bm25_top_k)
+    bm25 = timed(
+        "bm25", bm25_search, conn, query, filters, settings.bm25_top_k, settings.bm25_field
+    )
     vectors = timed("semantic", semantic, query, filters, settings.semantic_top_k)
 
     fused = dict(rrf([[i for i, _ in bm25], [i for i, _ in vectors]], k=settings.rrf_k))

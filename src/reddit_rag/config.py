@@ -9,6 +9,7 @@ Field names map to env vars in upper case: `database_url` <- `DATABASE_URL`.
 """
 
 from functools import lru_cache
+from typing import Literal
 
 from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -70,6 +71,9 @@ class Settings(BaseSettings):
 
     # ---------- Retrieval ----------
     bm25_top_k: int = Field(default=50, gt=0)
+    # Which chunk column keyword search reads (8.7): "text" includes the comment's
+    # "Thread:/Replying to:" header, "body" is the comment's own words only.
+    bm25_field: Literal["text", "body"] = "text"
     semantic_top_k: int = Field(default=50, gt=0)
     rrf_k: int = Field(default=60, gt=0)
     final_top_k: int = Field(default=8, gt=0)  # chunks sent to the LLM

@@ -110,3 +110,28 @@ def test_k_limits_results(db):
 def test_filters_reject_backwards_dates():
     with pytest.raises(ValueError):
         Filters(after=datetime(2026, 11, 1, tzinfo=UTC), before=datetime(2026, 10, 1, tzinfo=UTC))
+
+
+def chunk_types(conn, results):
+    ids = [chunk_id for chunk_id, _ in results]
+    rows = dict(conn.execute("SELECT id, chunk_type FROM chunks WHERE id = ANY(%s)", (ids,)))
+    return sorted(rows[i] for i in ids)
+
+
+def test_body_field_skips_the_comment_header(db):
+    # "TCS" is only in d1's title: the post chunk, and the comment's "Thread:" header
+    assert chunk_types(db, bm25_search(db, "TCS", field="text")) == ["comment", "post"]
+    assert chunk_types(db, bm25_search(db, "TCS", field="body")) == ["post"]
+    # The comment's own words still match in both
+    assert "comment" in chunk_types(db, bm25_search(db, "negotiate", field="body"))
+
+
+def test_body_column_strips_only_the_header(db):
+    text, body = db.execute("SELECT text, body FROM chunks WHERE comment_id = 'd1_0'").fetchone()
+    assert text.startswith("Thread: Notice period buyout at TCS\n\n")
+    assert body == "Negotiate the buyout with your new employer"
+
+
+def test_unknown_field_is_rejected(db):
+    with pytest.raises(ValueError):
+        bm25_search(db, "TCS", field="title")  # type: ignore[arg-type]
