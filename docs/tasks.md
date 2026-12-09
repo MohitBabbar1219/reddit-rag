@@ -242,7 +242,10 @@ reddit-rag/
   - [ ] Prints a summary table
 - [ ] **8.5 Baseline**: run with both toggles off and record the numbers
 - [ ] **8.7 BM25 without the header**: test indexing only the comment itself for keyword search (semantic keeps the Thread/Replying header), to stop one thread's title matching all its comments (found in 7.1)
+- [ ] **8.8 Answer model comparison**: run the full eval with the current `ANSWER_MODEL` (glm-5.4), then with a cheaper model **that the user picks**. Compare faithfulness, citation accuracy, relevance, refusals, cost and time; keep the cheaper one if quality holds
 - [ ] **8.6 Embedder comparison**: re-index and run the eval with 2–3 embedders (bge-small vs a bigger local model vs an API or Qwen3 model); keep the winner. Decided in 6.1: start with bge-small, let the evals pick
+
+Every eval trial (what changed, the numbers, what we concluded) is logged as a table in `docs/eval-results.md`.
 
 **Done when (M2):** one command produces the baseline row of the toggle matrix.
 
