@@ -192,7 +192,9 @@ reddit-rag/
   - [x] `rrf(rankings, k=60) -> [(chunk_id, score)]`, any number of lists
   - [x] Unit tests, including the worked example from the design doc (A = 0.0315, B = 0.0164)
   - [x] `cap_per_thread(ranked, thread_of, max)`: `MAX_CHUNKS_PER_THREAD=3`. "on-call rotations": top 8 went from 1 thread to 4
-- [ ] **7.4 Fetch**: get full text + permalinks for the top 8 IDs from Postgres
+- [x] **7.4 Fetch**: get full text + permalinks for the top 8 IDs from Postgres (`search/fetch.py`)
+  - [x] `fetch_sources(conn, ids) -> [Source]` in ranking order: text, thread title, flair, score, date, link to the exact comment
+  - [x] `thread_ids(conn, ids)` for the per-thread cap. Whole path (BM25 + semantic + RRF + cap + fetch): ~100 ms
 - [ ] **7.5 LLM client**
   - [ ] `openai` SDK pointed at OpenRouter's base URL
   - [ ] Confirm which GLM models exist on OpenRouter and set `FAST_MODEL` / `ANSWER_MODEL`
