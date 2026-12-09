@@ -76,6 +76,7 @@ def test_caps_chunks_per_thread(migrated_db, chunks):
     assert per_thread.count("a") == 3  # MAX_CHUNKS_PER_THREAD, though 6 chunks matched
     assert "b" in per_thread
     assert result.candidates > len(result.hits)
+    assert result.thread_ranking[:2] == ["a", "b"]  # every thread found, once, best first
 
 
 def test_top_k_and_filters_pass_through(migrated_db, chunks):
@@ -94,3 +95,4 @@ def test_top_k_and_filters_pass_through(migrated_db, chunks):
 def test_nothing_found(migrated_db, chunks):
     result = retrieve(migrated_db, "kubernetes", semantic=fake_semantic([]))
     assert (result.hits, result.sources, result.candidates) == ([], [], 0)
+    assert result.thread_ranking == []

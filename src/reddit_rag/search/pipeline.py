@@ -42,6 +42,9 @@ class Retrieval:
     query: str
     hits: list[Hit]
     candidates: int  # distinct chunks found by either search, before the cut
+    # Every thread found by either search, best first (by its best chunk's RRF rank).
+    # Longer than `hits`, so evals can measure Recall@10 even though only 8 chunks are kept.
+    thread_ranking: list[str] = field(default_factory=list)
     timings_ms: dict[str, float] = field(default_factory=dict)
 
     @property
@@ -97,4 +100,9 @@ def retrieve(
                 semantic_score=s[1] if s else None,
             )
         )
-    return Retrieval(query=query, hits=hits, candidates=len(fused), timings_ms=timings)
+    # (a chunk deleted since Qdrant was synced has no thread: skip it)
+    ranking = list(dict.fromkeys(threads[c] for c in fused if c in threads))
+    return Retrieval(
+        query=query, hits=hits, candidates=len(fused), thread_ranking=ranking,
+        timings_ms=timings,
+    )  # fmt: skip

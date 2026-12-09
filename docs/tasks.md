@@ -226,7 +226,10 @@ reddit-rag/
   - [x] Review by hand: fix or drop bad ones. `eval/golden_review.json`: 9 unusable, 4 too generic, 2 reworded; skimmed and approved by hand (2026-12-09). Revisit after the baseline if some questions look unfair
   - [x] Save as `eval/golden_set.jsonl` (question, expected thread_id): 117 questions (41/39/37), readable in `eval/golden_set.md`
   - Known limit: only ONE expected thread per question, though other threads may answer it too. Generic questions were dropped to reduce this
-- [ ] **8.2 Retrieval metrics**: Recall@10 and MRR, with unit tests on tiny fake data
+- [x] **8.2 Retrieval metrics**: Recall@10 and MRR, with unit tests on tiny fake data (`eval/metrics.py`)
+  - [x] Scored per THREAD (a thread's rank = its best chunk's rank); `Retrieval.thread_ranking` keeps every thread found, so Recall@10 works though only 8 chunks are kept
+  - [x] Also: Recall@1/@5, `in_context` (expected thread among the chunks sent to the LLM), `found` (retrieved at all)
+  - Sanity run (no LLM, 5 s): Recall@10 0.82, MRR 0.68, in_context 0.78. Official numbers come from the runner in 8.4/8.5
 - [ ] **8.3 Answer metrics (LLM judge)**
   - [ ] Faithfulness: is every claim backed by the retrieved chunks?
   - [ ] Answer relevance: does it address the question?
