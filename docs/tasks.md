@@ -230,10 +230,12 @@ reddit-rag/
   - [x] Scored per THREAD (a thread's rank = its best chunk's rank); `Retrieval.thread_ranking` keeps every thread found, so Recall@10 works though only 8 chunks are kept
   - [x] Also: Recall@1/@5, `in_context` (expected thread among the chunks sent to the LLM), `found` (retrieved at all)
   - Sanity run (no LLM, 5 s): Recall@10 0.82, MRR 0.68, in_context 0.78. Official numbers come from the runner in 8.4/8.5
-- [ ] **8.3 Answer metrics (LLM judge)**
-  - [ ] Faithfulness: is every claim backed by the retrieved chunks?
-  - [ ] Answer relevance: does it address the question?
-  - [ ] Spot-check 10 judge verdicts by hand to make sure the judge is reasonable
+- [x] **8.3 Answer metrics (LLM judge)** (`eval/judge.py`, judge `JUDGE_MODEL=anthropic/claude-sonnet-5.5`)
+  - [x] Faithfulness: is every claim backed by the retrieved chunks? Per-claim verdicts: supported / supported_elsewhere (wrong citation) / unsupported. Also `citation_accuracy`
+  - [x] Answer relevance: does it address the question? 1–5 → 0–1, judge doesn't see the sources
+  - [x] Spot-check 10 judge verdicts by hand to make sure the judge is reasonable: checked 17, agree with 14 (`docs/data-notes.md`). Slightly strict
+  - Strict JSON schemas (structured outputs) after plain JSON mode broke on an unescaped quote. Refusals skip faithfulness
+  - Answers vary between runs even at temperature 0: treat differences of a few points as noise
 - [ ] **8.4 Runner**
   - [ ] `make eval CONFIG=...` runs the golden set through the pipeline
   - [ ] Saves every run (config + per-question results + totals) to `eval_runs` / `eval_results` tables

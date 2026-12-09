@@ -32,7 +32,7 @@ from psycopg.rows import dict_row
 
 from reddit_rag.config import get_settings
 from reddit_rag.db.postgres import connect
-from reddit_rag.llm import chat
+from reddit_rag.llm import chat, parse_json
 
 EVAL_DIR = Path("eval")
 DRAFT_FILE = EVAL_DIR / "golden_draft.jsonl"
@@ -141,14 +141,6 @@ def thread_digest(conn: psycopg.Connection, thread: dict, top_comments: int = 6)
         *(f"- ({score} points) {body[:500]}" for body, score in comments),
     ]
     return "\n".join(parts)
-
-
-def parse_json(text: str) -> dict:
-    """The model's JSON, even if wrapped in ```json fences or with text around it."""
-    match = re.search(r"\{.*\}", text, re.DOTALL)
-    if not match:
-        raise ValueError(f"no JSON in reply: {text[:200]!r}")
-    return json.loads(match.group())
 
 
 def draft_question(conn: psycopg.Connection, thread: dict, model: str) -> dict:

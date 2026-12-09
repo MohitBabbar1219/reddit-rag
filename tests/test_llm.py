@@ -8,7 +8,7 @@ import pytest
 from openai import OpenAI
 
 from reddit_rag.config import Settings
-from reddit_rag.llm import LLMError, chat, make_client
+from reddit_rag.llm import LLMError, chat, make_client, parse_json
 
 MESSAGES = [{"role": "user", "content": "hi"}]
 
@@ -106,3 +106,17 @@ def test_client_uses_settings():
     client = make_client(settings)
     assert str(client.base_url).startswith("https://openrouter.ai/api/v1")
     assert (client.timeout, client.max_retries) == (5, 1)
+
+
+def test_json_schema_is_sent_as_structured_output():
+    seen = []
+    schema = {"type": "object", "properties": {"ok": {"type": "boolean"}}}
+    chat(MESSAGES, "m", json_schema=schema, client=fake_client([(200, completion("{}"))], seen))
+    assert seen[0]["response_format"] == {
+        "type": "json_schema", "json_schema": {"name": "reply", "strict": True, "schema": schema},
+    }  # fmt: skip
+
+
+def test_parse_json_broken_json_is_an_llm_error():
+    with pytest.raises(LLMError, match="broken JSON"):
+        parse_json('{"claims": [{"claim": "he said "hi""}]}')

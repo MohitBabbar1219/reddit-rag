@@ -252,3 +252,27 @@ Per answer: 1–3 s LLM time, $0.002–0.004.
 4. **Near-duplicate sources.** A comment and a reply that quotes it can both make the top 8 (Q4 [7]/[8]), wasting a slot.
 5. **Malformed citations** like `[8 thread]` are left as raw text (rare: 1 in 10).
 6. **Useful chunks ignored.** Q1 had three salary-history comments sharing one long "Replying to:" header; the model used none.
+
+## LLM judge check (task 8.3, 2026-12-09)
+
+Judge: `anthropic/claude-sonnet-5.5` (different family from the GLM answer model), strict JSON
+schemas. 15 golden questions (every 8th): faithfulness 0.80–1.0 (mean ~0.93), relevance 3–5,
+$0.27 for answering + judging all 15.
+
+**Hand check of 17 verdicts** (all 11 "not supported" claims, 4 random "supported", 2 low relevance):
+agree with 14, disagree with 2, 1 minor.
+- Caught real problems: a parent comment's words credited to the replier (the 7.9 issue),
+  an invented "US commenter" (guessed country), an invented "3 to 2 split" count,
+  "most"/"consensus" overgeneralised from one or two comments.
+- Too strict twice: a close paraphrase marked unsupported (the judge's own note said
+  "mostly accurate… still close"); a "no source covers X" claim where one source partly did.
+- Minor: it sometimes scores "the sources don't cover X" statements, which the prompt says
+  to skip. They're nearly always marked supported, so the effect is small.
+- Relevance 3s were fair: both answers said the sources lacked part of what was asked
+  (no salaries for Toronto vs Berlin; no growth info for HPE).
+
+**Verdict:** reasonable and slightly strict, so faithfulness scores are a mild underestimate.
+Good enough to compare configurations, since the same judge scores every run.
+
+**Noise:** the same question can get a different answer on another run (q065: faithfulness
+0.67 → 0.82) even at temperature 0. Small differences between runs (a few points) may be noise.

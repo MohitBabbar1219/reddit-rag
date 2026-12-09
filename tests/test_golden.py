@@ -7,7 +7,7 @@ import pytest
 import reddit_rag.eval.golden as golden
 from reddit_rag.ingest.load import save_threads
 from reddit_rag.ingest.threads import Thread
-from reddit_rag.llm import Reply
+from reddit_rag.llm import LLMError, Reply, parse_json
 
 T0 = int(datetime(2026, 10, 1, tzinfo=UTC).timestamp())
 
@@ -70,12 +70,12 @@ def test_pick_threads_is_repeatable_and_respects_counts():
      'Sure!\n```json\n{"question": "q?", "usable": true}\n```'],
 )  # fmt: skip
 def test_parse_json(text):
-    assert golden.parse_json(text)["question"] == "q?"
+    assert parse_json(text)["question"] == "q?"
 
 
 def test_parse_json_without_json():
-    with pytest.raises(ValueError):
-        golden.parse_json("I can't do that")
+    with pytest.raises(LLMError):
+        parse_json("I can't do that")
 
 
 def test_draft_question(migrated_db, monkeypatch):

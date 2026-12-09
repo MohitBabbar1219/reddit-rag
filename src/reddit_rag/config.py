@@ -30,7 +30,10 @@ class Settings(BaseSettings):
     # Picked in 7.5 (prices per million tokens, in / out, Dec 2026). Pinned versions,
     # not "latest" aliases, so eval results stay comparable over time.
     fast_model: str = "z-ai/glm-5.3-flash"  # HyDE, query rewriting ($0.04 / $0.18)
-    answer_model: str = "z-ai/glm-5.4"  # final answer, eval judge ($1.40 / $4.40)
+    answer_model: str = "z-ai/glm-5.4"  # final answer ($1.40 / $4.40)
+    # Eval judge (8.3): a different model family from the answer model, so it isn't
+    # grading its own writing (LLM judges tend to prefer their own style).
+    judge_model: str = "anthropic/claude-sonnet-5.5"  # ($2 / $10)
     llm_timeout_s: float = Field(default=60, gt=0)  # per attempt
     llm_max_retries: int = Field(default=3, ge=0)  # on timeouts, 429s and 5xx errors
 

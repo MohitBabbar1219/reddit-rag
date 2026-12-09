@@ -9,6 +9,8 @@ errors with exponential backoff, LLM_MAX_RETRIES times. Other errors (bad key,
 unknown model) fail at once: retrying wouldn't help.
 """
 
+import json
+import re
 import time
 from dataclasses import dataclass
 from functools import lru_cache
@@ -60,6 +62,8 @@ def chat(
     max_tokens: int = 1024,
     temperature: float = 0.0,
     reasoning_effort: str | None = "minimal",
+    json_mode: bool = False,
+    json_schema: dict | None = None,
     client: OpenAI | None = None,
 ) -> Reply:
     """One chat completion. Returns the text plus tokens, cost and time.
@@ -70,6 +74,10 @@ def chat(
     thinking off, but "minimal" cuts it to ~1 token. Tested in 7.5: the model's
     default used ~400 thinking tokens, making a short answer ~3x slower and ~8x
     pricier. Thinking tokens count toward max_tokens.
+    json_mode: ask the model to reply with a JSON object (parse it with parse_json).
+    json_schema: stricter: the reply MUST match this JSON schema ("structured outputs").
+    Use it when a broken reply would be costly: plain JSON mode once gave the judge
+    an unescaped quote that broke parsing (8.3).
     """
     client = client or get_client()
     started = time.monotonic()
@@ -78,6 +86,7 @@ def chat(
         messages=messages,
         max_tokens=max_tokens,
         temperature=temperature,
+        **response_format(json_mode, json_schema),
         extra_body={
             "usage": {"include": True},  # ask OpenRouter to report the cost
             **({"reasoning": {"effort": reasoning_effort}} if reasoning_effort else {}),
@@ -99,3 +108,22 @@ def chat(
         cost_usd=getattr(usage, "cost", None),
         seconds=seconds,
     )
+
+
+def response_format(json_mode: bool, json_schema: dict | None) -> dict:
+    if json_schema:
+        return {"response_format": {"type": "json_schema", "json_schema": {
+            "name": "reply", "strict": True, "schema": json_schema,
+        }}}  # fmt: skip
+    return {"response_format": {"type": "json_object"}} if json_mode else {}
+
+
+def parse_json(text: str) -> dict:
+    """A JSON object from a model reply, even if wrapped in ```json fences or other text."""
+    match = re.search(r"\{.*\}", text, re.DOTALL)
+    if not match:
+        raise LLMError(f"no JSON in reply: {text[:200]!r}")
+    try:
+        return json.loads(match.group())
+    except json.JSONDecodeError as e:
+        raise LLMError(f"broken JSON in reply ({e}): {text[:200]!r}") from e
