@@ -188,10 +188,10 @@ reddit-rag/
 - [x] **7.2 Semantic search**: `semantic_search(query, filters, k=50) -> [(chunk_id, score)]` (`search/semantic.py`)
   - [x] Filters: subreddit, date range, flair, applied inside the vector search (not after the limit)
   - [x] 10–20 ms per query once warm; results spread over 16–25 threads per top 50
-- [ ] **7.3 RRF**
-  - [ ] `rrf(list_a, list_b, k=60) -> ranked chunk_ids`
-  - [ ] Unit tests, including the worked example from the design doc (A = 0.0315, B = 0.0164)
-  - [ ] Cap chunks per thread (e.g. 3, in config) when picking the final results, so one thread can't fill the top 8 (found in 7.1)
+- [x] **7.3 RRF** (`search/rrf.py`)
+  - [x] `rrf(rankings, k=60) -> [(chunk_id, score)]`, any number of lists
+  - [x] Unit tests, including the worked example from the design doc (A = 0.0315, B = 0.0164)
+  - [x] `cap_per_thread(ranked, thread_of, max)`: `MAX_CHUNKS_PER_THREAD=3`. "on-call rotations": top 8 went from 1 thread to 4
 - [ ] **7.4 Fetch**: get full text + permalinks for the top 8 IDs from Postgres
 - [ ] **7.5 LLM client**
   - [ ] `openai` SDK pointed at OpenRouter's base URL

@@ -63,6 +63,8 @@ class Settings(BaseSettings):
     semantic_top_k: int = Field(default=50, gt=0)
     rrf_k: int = Field(default=60, gt=0)
     final_top_k: int = Field(default=8, gt=0)  # chunks sent to the LLM
+    # At most this many of the final chunks from one thread, so one thread can't fill them all
+    max_chunks_per_thread: int = Field(default=3, gt=0)
 
     # ---------- Toggles (defaults; a request can override them) ----------
     hyde_enabled: bool = False
