@@ -132,7 +132,9 @@ reddit-rag/
 
 ## Phase 5: Chunking
 
-- [ ] **5.1 Post chunks**: title + body
+- [x] **5.1 Post chunks**: title + body (`ingest/chunk.py`)
+  - [x] Clean the text for search only: drop `&#x200B;` fillers, replace image URLs with `[image]`, collapse blank lines. The stored post text is unchanged
+  - [x] No post chunk when both title and body are gone (148 threads); their comments still get chunks
 - [ ] **5.2 Comment chunks**: post title + short snippet of the parent comment + the comment
   - If the title was removed by mods, use the opening lines of the post body instead
   - If both title and body are gone (~20% of ExperiencedDevs comments), keep the comment without that context
