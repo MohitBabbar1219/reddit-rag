@@ -182,7 +182,9 @@ reddit-rag/
 
 ## Phase 7: Retrieval + generation (M1)
 
-- [ ] **7.1 BM25 search**: `bm25_search(query, filters, k=50) -> [(chunk_id, score)]`
+- [x] **7.1 BM25 search**: `bm25_search(query, filters, k=50) -> [(chunk_id, score)]` (`search/bm25.py`, filters in `search/filters.py`)
+  - [x] Filters: subreddits, date range, flair (flair via the thread). 6–30 ms on Sep+Oct
+  - Found: the "Thread:" header repeats the title in every comment chunk, so one thread whose title matches can fill most of the top 50 (35 of 50 for "on-call rotations"). Decide a fix before/with 7.3
 - [ ] **7.2 Semantic search**: `semantic_search(query, filters, k=50) -> [(chunk_id, score)]`
   - [ ] Filters: subreddit, date range, flair
 - [ ] **7.3 RRF**
