@@ -134,6 +134,8 @@ reddit-rag/
 
 - [ ] **5.1 Post chunks**: title + body
 - [ ] **5.2 Comment chunks**: post title + short snippet of the parent comment + the comment
+  - If the title was removed by mods, use the opening lines of the post body instead
+  - If both title and body are gone (~20% of ExperiencedDevs comments), keep the comment without that context
 - [ ] **5.3 Long text**: split very long posts/comments at paragraph boundaries (max length in config)
 - [ ] **5.4 IDs**: deterministic UUID from (thread_id, comment_id, part number) so re-runs don't create duplicates
 - [ ] **5.5 Tests**: a fake thread fixture → expected chunks
