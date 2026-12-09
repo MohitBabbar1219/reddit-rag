@@ -221,8 +221,52 @@ Without the header, BM25 ranks the expected thread lower in 44 questions and hig
 - The toggle stays (cheap) for later experiments, e.g. keeping "Thread:" but dropping
   "Replying to:".
 
+## T8: Embedder, bge-small vs qwen3-embedding-8b (2026-12-09) — eval runs #8, #10
+
+**Change:** only the embedder. `qwen/qwen3-embedding-8b` via the OpenRouter API, 1,024-dim
+vectors (it can shorten its 4,096-dim output), with Qwen's query instruction
+("Given a question about tech careers, retrieve Reddit posts and comments that answer it").
+Its own Qdrant collection `chunks_qwen3_8b`; bge-small's `chunks` is untouched.
+Embedding all 159,565 chunks (~18.6M tokens): **~$0.15**, ~15 min. Retrieval only, no LLM.
+
+| | Recall@1 | Recall@5 | Recall@10 | MRR | in_context | found |
+|---|---|---|---|---|---|---|
+| Semantic only, bge-small | 0.49 | 0.73 | 0.80 | 0.59 | 0.73 | 0.82 |
+| **Semantic only, qwen3-8b** | **0.67** | **0.91** | **0.96** | **0.78** | **0.91** | **0.97** |
+| Hybrid, bge-small (current) | 0.59 | 0.76 | 0.82 | 0.68 | 0.78 | 0.93 |
+| Hybrid, qwen3-8b | 0.62 | 0.86 | 0.94 | 0.73 | 0.90 | 0.98 |
+
+Hybrid per subreddit (Recall@10 / MRR): cscareerquestions 0.93 / 0.65, developersIndia
+0.97 / 0.72, ExperiencedDevs 0.92 / 0.83.
+
+Semantic only: Qwen ranks the expected thread higher in 48 questions, lower in 9.
+Hybrid: higher in 37, lower in 9.
+
+**Time to embed one question** (the delay a user feels):
+
+| | Median | p90 |
+|---|---|---|
+| bge-small (local) | 4 ms | 4 ms |
+| qwen3-8b (API) | 1.5 s | 4.0 s |
+
+**Conclusions**
+- **Qwen3-8B is much better:** thread in the LLM's context 78% → 90% of questions (hybrid),
+  Recall@10 0.82 → 0.94. Far beyond noise; the biggest gain of any trial so far.
+- **Surprise: with Qwen, semantic alone beats hybrid** (MRR 0.78 vs 0.73, Recall@1 0.67 vs
+  0.62). BM25 (MRR 0.62) now pulls good semantic rankings down, because RRF weighs the
+  two lists equally. Hybrid still finds slightly more threads somewhere (0.98 vs 0.97).
+  Next: test weighting semantic higher in RRF, or semantic only.
+- **Cost of the win: latency and a dependency.** 1.5 s (up to 4 s) per question through the
+  API vs 4 ms locally, and search now needs OpenRouter to be up. Answers already take
+  several seconds, so it's tolerable, but worth testing a local Qwen3-0.6B.
+- Indexing lessons: Qdrant rejects requests over 32 MB (now upserts 256 points at a time);
+  Qwen's provider rejects any single request over ~50k tokens (now batches capped at 100k
+  chars). Re-runs resume where they stopped.
+
 ---
 
 ## Planned
 
-- **Embedders (8.6)**, then **HyDE** and **reranker** toggles.
+- **RRF weights (8.10):** semantic weighted higher than BM25, or semantic only, with Qwen3.
+- **Local Qwen3-0.6B embedder (8.11):** how much of the gain stays without the API.
+- Then **HyDE** and **reranker** toggles.

@@ -79,3 +79,60 @@ def test_real_model_puts_related_text_closer():
 
     assert docs.shape == (2, 384)
     assert cosine(query, docs[0]) > cosine(query, docs[1])
+
+
+class FakeEmbeddingsAPI:
+    """Stands in for client.embeddings: vector = [len(text)], returned in reverse order."""
+
+    def __init__(self):
+        self.calls = []
+
+    def create(self, model, input, dimensions, extra_body):
+        from types import SimpleNamespace as NS
+
+        self.calls.append((model, list(input), dimensions))
+        data = [NS(index=i, embedding=[float(len(t))]) for i, t in enumerate(input)]
+        return NS(data=data[::-1], usage=NS(cost=0.001))
+
+
+def api_model(workers=3):
+    from types import SimpleNamespace as NS
+
+    from reddit_rag.embedding import OpenRouterModel
+
+    api = FakeEmbeddingsAPI()
+    return OpenRouterModel(NS(embeddings=api), "qwen/qwen3-embedding-8b", 1, workers), api
+
+
+def test_api_model_keeps_order_across_batches_and_adds_up_cost():
+    model, api = api_model()
+    texts = ["a" * n for n in range(1, 8)]
+    assert [v[0] for v in model.embed(texts, batch_size=3)] == [1, 2, 3, 4, 5, 6, 7]
+    assert len(api.calls) == 3 and all(c[2] == 1 for c in api.calls)  # dimensions passed
+    assert model.cost_usd == pytest.approx(0.003)
+
+
+def test_api_model_through_embedder():
+    model, _ = api_model()
+    vectors = Embedder(model, dim=1, batch_size=2).embed_documents(["ccc", "a", "bb"])
+    assert vectors[:, 0].tolist() == [3, 1, 2]
+
+
+def test_qwen_has_a_query_instruction():
+    assert QUERY_PREFIXES["qwen/qwen3-embedding-8b"].startswith("Instruct: ")
+
+
+@pytest.mark.parametrize(
+    "lengths, max_count, max_chars, expected",
+    [([1, 1, 1, 1, 1], 2, 100, [2, 2, 1]),  # count limit
+     ([4, 4, 4, 4], 10, 9, [2, 2]),  # size limit
+     ([20, 1, 1], 10, 9, [1, 2]),  # one text over the limit gets its own batch
+     ([], 3, 10, [])],
+)  # fmt: skip
+def test_make_batches(lengths, max_count, max_chars, expected):
+    from reddit_rag.embedding import make_batches
+
+    texts = ["x" * n for n in lengths]
+    batches = make_batches(texts, max_count, max_chars)
+    assert [len(b) for b in batches] == expected
+    assert [t for b in batches for t in b] == texts  # nothing lost, order kept

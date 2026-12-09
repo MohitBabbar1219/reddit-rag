@@ -41,13 +41,21 @@ class Settings(BaseSettings):
     llm_timeout_s: float = Field(default=60, gt=0)  # per attempt
     llm_max_retries: int = Field(default=3, ge=0)  # on timeouts, 429s and 5xx errors
 
-    # ---------- Local models (FastEmbed) ----------
+    # ---------- Embedding + local models (FastEmbed) ----------
     # Picked in the 6.1 spike (docs/data-notes.md): bge-small scored the same as
     # bge-base/large on our test and embeds 3-5x faster.
+    # "fastembed" runs on this machine; "openrouter" calls an API model (8.6),
+    # e.g. EMBED_MODEL=qwen/qwen3-embedding-8b EMBED_DIM=1024.
+    embed_provider: Literal["fastembed", "openrouter"] = "fastembed"
     embed_model: str = "BAAI/bge-small-en-v1.5"
     # Length of each vector the embed model produces (bge-small = 384, bge-base = 768).
-    # Must match the model, or Qdrant will reject the vectors.
+    # Must match the model, or Qdrant will reject the vectors. API models that can
+    # shorten their vectors (Qwen3) are asked for exactly this many.
     embed_dim: int = Field(default=384, gt=0)
+    # API embedders: requests in flight at once. Lower it if the provider returns 429s
+    # (Qwen3's provider did at 8 on our longest chunks).
+    embed_workers: int = Field(default=4, gt=0)
+    # Each embed model needs its own collection: vectors from different models can't mix.
     rerank_model: str = "Xenova/ms-marco-MiniLM-L-6-v2"
     # Where downloaded model files are stored, so they download only once.
     # On the Mac: ./models (git-ignored). In Docker: /models (a named volume).

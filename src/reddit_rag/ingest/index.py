@@ -38,6 +38,9 @@ from reddit_rag.embedding import Embedder, get_embedder
 from reddit_rag.ingest.chunk import Chunk, Sizes, thread_chunks
 
 EMBED_GROUP = 2048  # chunks embedded and saved to Qdrant at a time (one progress step)
+# Points per Qdrant request. Qdrant rejects requests over 32 MB, and 2048 vectors of
+# 1024 dims as JSON are ~45 MB (hit in 8.6 with Qwen3). 256 x 4096 dims is still ~23 MB.
+UPSERT_BATCH = 256
 
 UPSERT_CHUNK = """
 INSERT INTO chunks (id, thread_id, comment_id, chunk_type, part, text, subreddit, created_utc)
@@ -164,18 +167,16 @@ def index_vectors(
     bar = tqdm(total=len(todo), unit="chunk", disable=not progress)
     for group in groups(todo, group_size):
         vectors = embedder.embed_documents([c.text for c in group])
-        client.upsert(
-            collection,
-            points=[
-                PointStruct(
-                    id=str(c.id),
-                    vector=vector.tolist(),
-                    payload=payload(c, flair_by_thread.get(c.thread_id)),
-                )
-                for c, vector in zip(group, vectors, strict=True)
-            ],
-            wait=True,
-        )
+        points = [
+            PointStruct(
+                id=str(c.id),
+                vector=vector.tolist(),
+                payload=payload(c, flair_by_thread.get(c.thread_id)),
+            )
+            for c, vector in zip(group, vectors, strict=True)
+        ]
+        for batch in groups(points, UPSERT_BATCH):
+            client.upsert(collection, points=list(batch), wait=True)
         bar.update(len(group))  # saved: a re-run after a crash starts from here
     bar.close()
 
