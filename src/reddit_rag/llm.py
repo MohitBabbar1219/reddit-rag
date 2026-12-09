@@ -22,6 +22,10 @@ class LLMError(RuntimeError):
     """The LLM call worked but gave nothing usable (e.g. an empty answer)."""
 
 
+class LLMNotConfigured(RuntimeError):
+    """No API key: the LLM can't be called at all."""
+
+
 @dataclass(frozen=True)
 class Reply:
     text: str
@@ -34,7 +38,7 @@ class Reply:
 
 def make_client(settings: Settings) -> OpenAI:
     if settings.openrouter_api_key is None:
-        raise RuntimeError("OPENROUTER_API_KEY is not set (see .env.example)")
+        raise LLMNotConfigured("OPENROUTER_API_KEY is not set (see .env.example)")
     return OpenAI(
         api_key=settings.openrouter_api_key.get_secret_value(),
         base_url=settings.openrouter_base_url,

@@ -1,0 +1,100 @@
+"""The whole retrieval step in one call: question in, ranked sources out.
+
+    BM25 top 50 ─┐
+                 ├─ RRF ─ cap per thread ─ top 8 ─ fetch from Postgres
+    semantic 50 ─┘
+
+Each hit keeps its rank and score from every list, so /search can show WHY a
+chunk ranked where it did (found by both? only by keywords?).
+HyDE (Phase 9) and the reranker (Phase 10) will slot in here.
+"""
+
+import time
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from uuid import UUID
+
+import psycopg
+
+from reddit_rag.config import get_settings
+from reddit_rag.search.bm25 import bm25_search
+from reddit_rag.search.fetch import Source, fetch_sources, thread_ids
+from reddit_rag.search.filters import NO_FILTERS, Filters
+from reddit_rag.search.rrf import cap_per_thread, rrf
+from reddit_rag.search.semantic import semantic_search
+
+SemanticSearch = Callable[[str, Filters, int], list[tuple[UUID, float]]]
+
+
+@dataclass(frozen=True)
+class Hit:
+    source: Source
+    rank: int  # final position, from 1
+    rrf_score: float
+    bm25_rank: int | None  # None = not in BM25's top 50
+    bm25_score: float | None
+    semantic_rank: int | None  # None = not in semantic's top 50
+    semantic_score: float | None
+
+
+@dataclass(frozen=True)
+class Retrieval:
+    query: str
+    hits: list[Hit]
+    candidates: int  # distinct chunks found by either search, before the cut
+    timings_ms: dict[str, float] = field(default_factory=dict)
+
+    @property
+    def sources(self) -> list[Source]:
+        return [hit.source for hit in self.hits]
+
+
+def ranks(results: list[tuple[UUID, float]]) -> dict[UUID, tuple[int, float]]:
+    """chunk ID -> (rank from 1, score)"""
+    return {chunk_id: (n, score) for n, (chunk_id, score) in enumerate(results, start=1)}
+
+
+def retrieve(
+    conn: psycopg.Connection,
+    query: str,
+    filters: Filters = NO_FILTERS,
+    top_k: int | None = None,
+    *,
+    semantic: SemanticSearch = semantic_search,
+) -> Retrieval:
+    """Hybrid search for `query`. `semantic` is swappable so tests can use a fake Qdrant."""
+    settings = get_settings()
+    top_k = top_k or settings.final_top_k
+    timings: dict[str, float] = {}
+
+    def timed(name, fn, *args):
+        started = time.perf_counter()
+        result = fn(*args)
+        timings[name] = round((time.perf_counter() - started) * 1000, 1)
+        return result
+
+    bm25 = timed("bm25", bm25_search, conn, query, filters, settings.bm25_top_k)
+    vectors = timed("semantic", semantic, query, filters, settings.semantic_top_k)
+
+    fused = dict(rrf([[i for i, _ in bm25], [i for i, _ in vectors]], k=settings.rrf_k))
+    threads = timed("thread_ids", thread_ids, conn, list(fused))
+    chosen = cap_per_thread(list(fused), threads, settings.max_chunks_per_thread)[:top_k]
+    sources = timed("fetch", fetch_sources, conn, chosen)
+
+    bm25_ranks, semantic_ranks = ranks(bm25), ranks(vectors)
+    hits = []
+    for source in sources:  # fetch may skip an ID, so number what we actually have
+        b = bm25_ranks.get(source.chunk_id)
+        s = semantic_ranks.get(source.chunk_id)
+        hits.append(
+            Hit(
+                source=source,
+                rank=len(hits) + 1,
+                rrf_score=fused[source.chunk_id],
+                bm25_rank=b[0] if b else None,
+                bm25_score=b[1] if b else None,
+                semantic_rank=s[0] if s else None,
+                semantic_score=s[1] if s else None,
+            )
+        )
+    return Retrieval(query=query, hits=hits, candidates=len(fused), timings_ms=timings)

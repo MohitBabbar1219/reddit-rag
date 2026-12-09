@@ -1,0 +1,96 @@
+"""Tests for search/pipeline.py: real Postgres (throwaway DB), fake semantic search."""
+
+from datetime import UTC, datetime
+
+import pytest
+
+from reddit_rag.ingest.chunk import Sizes
+from reddit_rag.ingest.index import build_chunks, save_chunks
+from reddit_rag.ingest.load import save_threads
+from reddit_rag.ingest.threads import Thread
+from reddit_rag.search.filters import Filters
+from reddit_rag.search.pipeline import retrieve
+
+T0 = int(datetime(2026, 10, 15, tzinfo=UTC).timestamp())
+
+
+def thread(id, title, comments):
+    post = {
+        "id": id, "subreddit": "developersIndia", "title": title, "selftext": "",
+        "link_flair_text": None, "score": 10, "num_comments": len(comments), "created_utc": T0,
+    }  # fmt: skip
+    return Thread(
+        post=post,
+        comments=[
+            {
+                "id": f"{id}{i}",
+                "subreddit": "developersIndia",
+                "link_id": f"t3_{id}",
+                "parent_comment_id": None,
+                "body": body,
+                "score": 5,
+                "created_utc": T0 + i,
+            }
+            for i, body in enumerate(comments)
+        ],  # fmt: skip
+    )
+
+
+@pytest.fixture
+def chunks(migrated_db):
+    save_threads(migrated_db, "developersIndia", [
+        # One thread whose title matches: all 5 comments match "notice period" via the header
+        thread("a", "Notice period buyout", [f"Comment {i} about money" for i in range(5)]),
+        thread("b", "Serving my notice period", ["Just serve it"]),
+        thread("c", "Laptop advice", ["Get a ThinkPad"]),
+    ])  # fmt: skip
+    built, _ = build_chunks(migrated_db, Sizes(context_chars=200, max_chars=2000))
+    save_chunks(migrated_db, built)
+    return {(c.thread_id, c.comment_id): c for c in built}
+
+
+def fake_semantic(results):
+    return lambda query, filters, k: results[:k]
+
+
+def test_hits_carry_ranks_and_scores_from_both_searches(migrated_db, chunks):
+    laptop = chunks[("c", "c0")].id
+    serve = chunks[("b", "b0")].id
+    result = retrieve(
+        migrated_db, "notice period", top_k=8, semantic=fake_semantic([(serve, 0.9), (laptop, 0.5)])
+    )
+    by_id = {h.source.chunk_id: h for h in result.hits}
+
+    assert by_id[serve].bm25_rank is not None and by_id[serve].semantic_rank == 1
+    assert by_id[serve].semantic_score == 0.9
+    assert by_id[laptop].bm25_rank is None  # semantic only
+    assert by_id[laptop].semantic_rank == 2
+    assert result.hits[0].source.chunk_id == serve  # the only chunk found by both
+    assert [h.rank for h in result.hits] == list(range(1, len(result.hits) + 1))
+    assert set(result.timings_ms) == {"bm25", "semantic", "thread_ids", "fetch"}
+
+
+def test_caps_chunks_per_thread(migrated_db, chunks):
+    result = retrieve(migrated_db, "notice period", top_k=8, semantic=fake_semantic([]))
+    per_thread = [h.source.thread_id for h in result.hits]
+    assert per_thread.count("a") == 3  # MAX_CHUNKS_PER_THREAD, though 6 chunks matched
+    assert "b" in per_thread
+    assert result.candidates > len(result.hits)
+
+
+def test_top_k_and_filters_pass_through(migrated_db, chunks):
+    seen = {}
+
+    def semantic(query, filters, k):
+        seen.update(filters=filters, k=k)
+        return []
+
+    filters = Filters(subreddits=("developersIndia",))
+    result = retrieve(migrated_db, "notice period", filters, top_k=2, semantic=semantic)
+    assert len(result.hits) == 2
+    assert seen == {"filters": filters, "k": 50}
+
+
+def test_nothing_found(migrated_db, chunks):
+    result = retrieve(migrated_db, "kubernetes", semantic=fake_semantic([]))
+    assert (result.hits, result.sources, result.candidates) == ([], [], 0)

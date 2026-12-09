@@ -207,9 +207,11 @@ reddit-rag/
 - [x] **7.7 Citations**: parse `[n]` from the answer and map to permalinks. Drop invalid numbers. (`citations.py`)
   - [x] Understands `[2]`, `[1][4]`, `[1, 4]`, `[1-3]`; rewrites all as `[1][4]`; removes invalid numbers from the text and reports them (`invalid`) for evals
   - [x] 6 real answers: 0 invalid numbers, each cited 7 of 8 sources
-- [ ] **7.8 API endpoints**
-  - [ ] `POST /search`: returns ranked chunks with BM25, semantic and RRF scores (for debugging)
-  - [ ] `POST /ask`: returns answer + sources
+- [x] **7.8 API endpoints** (`api/main.py`, `api/schemas.py`; pipeline in `search/pipeline.py`)
+  - [x] `POST /search`: returns ranked chunks with BM25, semantic and RRF scores (for debugging)
+  - [x] `POST /ask`: returns answer + sources, cited numbers, invalid citations, refused flag, tokens/cost, timings per step
+  - [x] Filters + `top_k` in the request; 422 on bad input, 502 if the LLM fails, 503 if no API key
+  - [x] Live: retrieval ~40 ms warm, LLM ~3 s, ~$0.003 per /ask. First request after start loads the embed model (~0.2 s extra)
 - [ ] **7.9 Manual check**: try 10 real questions and note what's good or bad
 
 **Done when (M1):** `/ask` returns a sensible, cited answer for questions about the ingested month.
