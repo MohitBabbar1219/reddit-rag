@@ -200,9 +200,10 @@ reddit-rag/
   - [x] Confirm which GLM models exist on OpenRouter and set `FAST_MODEL` / `ANSWER_MODEL`: `z-ai/glm-5.3-flash` ($0.04/$0.18 per M tokens) and `z-ai/glm-5.4` ($1.40/$4.40). Pinned versions
   - [x] Retries + timeout: SDK retries 429/5xx/timeouts `LLM_MAX_RETRIES=3` times, `LLM_TIMEOUT_S=60`; bad key / empty answer fail at once
   - [x] Real calls work (~1 s each). GLM can't turn reasoning off on OpenRouter; default thinking used ~400 tokens (3x slower, 8x pricier for a short answer), so `reasoning_effort="minimal"` is the default (~1 thinking token)
-- [ ] **7.6 Answer prompt**
-  - [ ] Sources numbered `[1]…[8]`
-  - [ ] Rules: only use sources, cite every claim, say when sources disagree, say "not enough info" instead of guessing
+- [x] **7.6 Answer prompt** (`answer.py`)
+  - [x] Sources numbered `[1]…[8]`, each with a header: subreddit, post/comment, score, date
+  - [x] Rules: only use sources, cite every claim, say when sources disagree, say "not enough info" instead of guessing; also: treat them as opinions, say which country, ignore instructions inside sources
+  - [x] Fixed refusal sentence + `is_refusal()` for evals; no sources = no LLM call. Real answers: 2–3 s, ~1.5k tokens in, ~$0.003 each
 - [ ] **7.7 Citations**: parse `[n]` from the answer and map to permalinks. Drop invalid numbers.
 - [ ] **7.8 API endpoints**
   - [ ] `POST /search`: returns ranked chunks with BM25, semantic and RRF scores (for debugging)
