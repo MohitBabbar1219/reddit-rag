@@ -137,3 +137,11 @@ def test_make_batches(lengths, max_count, max_chars, expected):
     batches = make_batches(texts, max_count, max_chars)
     assert [len(b) for b in batches] == expected
     assert [t for b in batches for t in b] == texts  # nothing lost, order kept
+
+
+def test_embed_document_has_no_query_instruction():
+    model = FakeModel()
+    embedder = Embedder(model, dim=3, query_prefix="Instruct: ")
+    embedder.embed_document("abc")
+    embedder.embed_query("abc")
+    assert model.received == ["abc", "Instruct: abc"]

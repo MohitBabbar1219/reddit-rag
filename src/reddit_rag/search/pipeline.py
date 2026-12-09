@@ -3,10 +3,12 @@
     BM25 top 50 ─┐
                  ├─ RRF ─ cap per thread ─ top 8 ─ fetch from Postgres
     semantic 50 ─┘
+        ▲
+        └─ HyDE on: searches with a fake answer instead of the question (9.2)
 
 Each hit keeps its rank and score from every list, so /search can show WHY a
 chunk ranked where it did (found by both? only by keywords?).
-HyDE (Phase 9) and the reranker (Phase 10) will slot in here.
+The reranker (Phase 10) will slot in after RRF.
 """
 
 import time
@@ -17,13 +19,17 @@ from uuid import UUID
 import psycopg
 
 from reddit_rag.config import get_settings
+from reddit_rag.llm import Reply
 from reddit_rag.search.bm25 import bm25_search
 from reddit_rag.search.fetch import Source, fetch_sources, thread_ids
 from reddit_rag.search.filters import NO_FILTERS, Filters
+from reddit_rag.search.hyde import hypothetical_answer
 from reddit_rag.search.rrf import cap_per_thread, rrf
 from reddit_rag.search.semantic import semantic_search
 
-SemanticSearch = Callable[[str, Filters, int], list[tuple[UUID, float]]]
+# (text, filters, k, as_document=False) -> [(chunk ID, similarity)], best first
+SemanticSearch = Callable[..., list[tuple[UUID, float]]]
+HydeWriter = Callable[[str], Reply]
 
 
 @dataclass(frozen=True)
@@ -46,6 +52,11 @@ class Retrieval:
     # Longer than `hits`, so evals can measure Recall@10 even though only 8 chunks are kept.
     thread_ranking: list[str] = field(default_factory=list)
     timings_ms: dict[str, float] = field(default_factory=dict)
+    # HyDE (9.2): the fake answer semantic search used, or None if HyDE was off.
+    # If writing it failed, search fell back to the question and hyde_error says why.
+    hyde_text: str | None = None
+    hyde_error: str | None = None
+    hyde_cost_usd: float = 0.0
 
     @property
     def sources(self) -> list[Source]:
@@ -63,16 +74,25 @@ def retrieve(
     filters: Filters = NO_FILTERS,
     top_k: int | None = None,
     *,
+    hyde: bool | None = None,
     semantic: SemanticSearch = semantic_search,
+    write_hyde: HydeWriter = hypothetical_answer,
 ) -> Retrieval:
-    """Hybrid search for `query`. `semantic` is swappable so tests can use a fake Qdrant."""
+    """Hybrid search for `query`.
+
+    `hyde`: search semantically with a fake answer instead of the question
+    (None = the HYDE_ENABLED setting). BM25 always uses the question: exact
+    words the user typed shouldn't be swapped for invented ones.
+    `semantic` / `write_hyde` are swappable so tests can fake Qdrant and the LLM.
+    """
     settings = get_settings()
     top_k = top_k or settings.final_top_k
+    use_hyde = settings.hyde_enabled if hyde is None else hyde
     timings: dict[str, float] = {}
 
-    def timed(name, fn, *args):
+    def timed(name, fn, *args, **kwargs):
         started = time.perf_counter()
-        result = fn(*args)
+        result = fn(*args, **kwargs)
         timings[name] = round((time.perf_counter() - started) * 1000, 1)
         return result
 
@@ -84,11 +104,23 @@ def retrieve(
         if settings.bm25_weight > 0
         else []
     )
-    vectors = (
-        timed("semantic", semantic, query, filters, settings.semantic_top_k)
-        if settings.semantic_weight > 0
-        else []
-    )
+    hyde_text = hyde_error = None
+    hyde_cost = 0.0
+    if use_hyde and settings.semantic_weight > 0:
+        try:
+            reply = timed("hyde", write_hyde, query)
+            hyde_text, hyde_cost = reply.text, reply.cost_usd or 0.0
+        except Exception as e:  # LLM down or broken: search with the question instead
+            hyde_error = f"{type(e).__name__}: {e}"[:300]
+
+    if settings.semantic_weight == 0:
+        vectors = []
+    elif hyde_text:
+        vectors = timed(
+            "semantic", semantic, hyde_text, filters, settings.semantic_top_k, as_document=True
+        )
+    else:
+        vectors = timed("semantic", semantic, query, filters, settings.semantic_top_k)
 
     fused = dict(
         rrf(
@@ -121,5 +153,5 @@ def retrieve(
     ranking = list(dict.fromkeys(threads[c] for c in fused if c in threads))
     return Retrieval(
         query=query, hits=hits, candidates=len(fused), thread_ranking=ranking,
-        timings_ms=timings,
+        timings_ms=timings, hyde_text=hyde_text, hyde_error=hyde_error, hyde_cost_usd=hyde_cost,
     )  # fmt: skip

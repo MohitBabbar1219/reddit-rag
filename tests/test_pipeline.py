@@ -126,3 +126,54 @@ def test_both_weights_zero_is_an_error(migrated_db, chunks, monkeypatch):
         monkeypatch.delenv("BM25_WEIGHT")
         monkeypatch.delenv("SEMANTIC_WEIGHT")
         get_settings.cache_clear()
+
+
+def recording_semantic(results, calls):
+    def search(text, filters, k, as_document=False):
+        calls.append((text, as_document))
+        return results[:k]
+
+    return search
+
+
+def test_hyde_searches_semantic_with_the_fake_answer(migrated_db, chunks):
+    from reddit_rag.llm import Reply
+
+    laptop = chunks[("c", "c0")].id
+    calls = []
+    result = retrieve(
+        migrated_db, "notice period", hyde=True,
+        semantic=recording_semantic([(laptop, 0.5)], calls),
+        write_hyde=lambda q: Reply(f"fake answer to {q}", "m", 1, 1, 0.0002, 0.1),
+    )  # fmt: skip
+    assert calls == [("fake answer to notice period", True)]  # embedded as a document
+    assert result.hyde_text == "fake answer to notice period" and result.hyde_error is None
+    assert result.hyde_cost_usd == 0.0002 and "hyde" in result.timings_ms
+    assert any(h.bm25_rank for h in result.hits)  # BM25 still ran, on the question
+
+
+def test_hyde_failure_falls_back_to_the_question(migrated_db, chunks):
+    from reddit_rag.llm import LLMError
+
+    def broken(q):
+        raise LLMError("model down")
+
+    calls = []
+    result = retrieve(
+        migrated_db, "notice period", hyde=True,
+        semantic=recording_semantic([], calls), write_hyde=broken,
+    )  # fmt: skip
+    assert calls == [("notice period", False)]
+    assert result.hyde_text is None and "model down" in result.hyde_error
+
+
+def test_hyde_off_by_default(migrated_db, chunks):
+    def must_not_run(q):
+        raise AssertionError("HyDE ran")
+
+    calls = []
+    result = retrieve(
+        migrated_db, "notice period", semantic=recording_semantic([], calls),
+        write_hyde=must_not_run,
+    )  # fmt: skip
+    assert calls == [("notice period", False)] and result.hyde_text is None

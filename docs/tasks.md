@@ -270,7 +270,10 @@ Every eval trial (what changed, the numbers, what we concluded) is logged as a t
 - [x] **9.1** HyDE prompt: "write a short Reddit-style answer to this question" (`search/hyde.py`, `FAST_MODEL` glm-5.3-flash)
   - 60–120 word casual comment that keeps the question's key names; never shown to users or the answer model
   - Tried on 6 golden questions: on-topic, keeps names (eBay MTS-1, Neptune, .NET); ~$0.00007 each, **~2.7 s median** (adds to Qwen's ~1.5 s query embedding)
-- [ ] **9.2** Use the fake answer as search text for **semantic** search. BM25 keeps using the original question (decide after evals whether BM25 should use it too).
+- [x] **9.2** Use the fake answer as search text for **semantic** search. BM25 keeps using the original question (decide after evals whether BM25 should use it too).
+  - `retrieve(..., hyde=None)` (None = `HYDE_ENABLED`); fake answer embedded as a document (no Qwen query instruction, as in the HyDE paper)
+  - If writing it fails, search falls back to the question; `Retrieval` keeps `hyde_text`, `hyde_error`, `hyde_cost_usd`, and a `hyde` timing
+  - Spot check, 6 questions: same rank on 5, q002 worse (#1 → #19); HyDE adds ~2–3 s. Full answer in 9.5
 - [ ] **9.3** Toggle via request param + config default
 - [ ] **9.4** Show the generated text in the `/search` debug output
 - [ ] **9.5** Run evals: HyDE on vs off

@@ -46,8 +46,13 @@ def semantic_search(
     client: QdrantClient | None = None,
     embedder: Embedder | None = None,
     collection: str | None = None,
+    as_document: bool = False,
 ) -> list[tuple[UUID, float]]:
     """Top-k chunks closest in meaning to the query.
+
+    `as_document=True` embeds the text like a chunk, without the model's query
+    instruction. For HyDE (9.2): a fake answer is a document, not a question, and
+    the HyDE paper embeds it as one.
 
     Filters are applied INSIDE the vector search (Qdrant uses the payload
     indexes), so we always get up to k results that match the filters, not
@@ -62,7 +67,9 @@ def semantic_search(
 
     hits = client.query_points(
         collection,
-        query=embedder.embed_query(query).tolist(),
+        query=(
+            embedder.embed_document(query) if as_document else embedder.embed_query(query)
+        ).tolist(),
         query_filter=qdrant_filter(filters),
         limit=k,
         with_payload=False,

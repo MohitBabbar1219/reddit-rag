@@ -120,6 +120,10 @@ class Embedder:
             vectors[original_index] = vector
         return vectors
 
+    def embed_document(self, text: str) -> np.ndarray:
+        """One vector for one text embedded like a chunk: no query instruction (HyDE, 9.2)."""
+        return self.embed_documents([text])[0]
+
     def embed_query(self, query: str) -> np.ndarray:
         """One vector for a search query, with the model's query instruction in front."""
         return self.embed_documents([self.query_prefix + query])[0]
