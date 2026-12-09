@@ -140,7 +140,10 @@ reddit-rag/
   - [x] If the title was removed by mods, use the opening lines of the post body instead
   - [x] If both title and body are gone, keep the comment without the thread line
   - [x] Context lines are cut at a word boundary, max `CHUNK_CONTEXT_CHARS` (200)
-- [ ] **5.3 Long text**: split very long posts/comments at paragraph boundaries (max length in config)
+- [x] **5.3 Long text**: split very long posts/comments at paragraph boundaries (max length in config)
+  - [x] Max 2,000 chars per chunk (`CHUNK_MAX_CHARS`): ~512 tokens, the most bge-base and bge-reranker read
+  - [x] Split between paragraphs, then sentences, then words; markdown headings stay with their section
+  - [x] Each part repeats the header (title, or Thread/Replying lines)
 - [ ] **5.4 IDs**: deterministic UUID from (thread_id, comment_id, part number) so re-runs don't create duplicates
 - [ ] **5.5 Tests**: a fake thread fixture → expected chunks
 - [ ] **5.6 Eyeball check**: print 20 random chunks and read them

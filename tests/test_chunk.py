@@ -2,13 +2,30 @@ from datetime import UTC, datetime
 
 import pytest
 
+from reddit_rag.config import Settings
 from reddit_rag.ingest.chunk import (
-    comment_chunk,
-    post_chunk,
+    Sizes,
+    comment_chunks,
+    post_chunks,
     search_text,
     snippet,
+    split_text,
     thread_chunks,
 )
+
+SIZES = Sizes(context_chars=200, max_chars=2000)
+
+
+def post_chunk(t):
+    (chunk,) = post_chunks(t, SIZES)  # exactly one part
+    return chunk
+
+
+def comment_chunk(t, c, parent, context_chars):
+    chunks = comment_chunks(t, c, parent, Sizes(context_chars, 2000))
+    assert len(chunks) <= 1
+    return chunks[0] if chunks else None
+
 
 WHEN = datetime(2026, 10, 5, tzinfo=UTC)
 
@@ -62,7 +79,7 @@ def test_body_only_post_when_mods_removed_the_title():
 
 @pytest.mark.parametrize("body", ["", "&#x200B;", "\n\n"])
 def test_no_chunk_when_nothing_is_left(body):
-    assert post_chunk(thread(title="", body=body)) is None
+    assert post_chunks(thread(title="", body=body), SIZES) == []
 
 
 # ---------- snippet ----------
@@ -140,7 +157,7 @@ def test_comment_with_no_text_left_gives_no_chunk():
 
 def test_thread_chunks_post_first_then_each_comment():
     comments = [comment("a"), comment("b", parent="a"), comment("c", parent="missing")]
-    chunks = thread_chunks(thread(), comments, context_chars=CTX)
+    chunks = thread_chunks(thread(), comments, SIZES)
     assert [(c.chunk_type, c.comment_id) for c in chunks] == [
         ("post", None), ("comment", "a"), ("comment", "b"), ("comment", "c"),
     ]  # fmt: skip
@@ -149,5 +166,92 @@ def test_thread_chunks_post_first_then_each_comment():
 
 
 def test_thread_chunks_without_post_text():
-    chunks = thread_chunks(thread(title="", body=""), [comment("a")], context_chars=CTX)
+    chunks = thread_chunks(thread(title="", body=""), [comment("a")], SIZES)
     assert [c.chunk_type for c in chunks] == ["comment"]
+
+
+# ---------- Sizes come from config ----------
+
+
+def test_sizes_from_settings():
+    assert Sizes.from_settings(Settings(_env_file=None)) == SIZES
+
+
+# ---------- split_text (5.3) ----------
+
+
+def test_short_text_is_one_part():
+    assert split_text("short", 100) == ["short"]
+
+
+def test_splits_between_paragraphs_and_packs_small_ones_together():
+    a, b, c = "a" * 40, "b" * 40, "c" * 40
+    assert split_text(f"{a}\n\n{b}\n\n{c}", 90) == [f"{a}\n\n{b}", c]
+
+
+def test_heading_stays_with_the_paragraph_after_it():
+    intro, heading, section = "i" * 50, "# Job market today", "s" * 50
+    parts = split_text(f"{intro}\n\n{heading}\n\n{section}", 90)
+    assert parts == [intro, f"{heading}\n\n{section}"]
+
+
+def test_heading_at_the_end_is_kept():
+    assert split_text("a" * 60 + "\n\n# Trailing heading", 60) == ["a" * 60, "# Trailing heading"]
+
+
+def test_long_paragraph_splits_between_sentences():
+    s1, s2, s3 = "One " * 9 + "end.", "Two " * 9 + "end.", "Three " * 6 + "end."
+    parts = split_text(f"{s1} {s2} {s3}", 90)
+    assert parts == [f"{s1} {s2}", s3]
+
+
+def test_giant_sentence_splits_between_words():
+    parts = split_text("word " * 100, 50)
+    assert all(len(p) <= 50 for p in parts)
+    assert " ".join(parts).split() == ["word"] * 100  # nothing lost
+
+
+def test_giant_word_is_cut():
+    parts = split_text("x" * 120, 50)
+    assert parts == ["x" * 50, "x" * 50, "x" * 20]
+
+
+def test_split_never_exceeds_limit_and_keeps_all_words():
+    text = "\n\n".join(f"Paragraph {i}. " + "Some sentence here. " * (i * 7) for i in range(1, 9))
+    parts = split_text(text, 300)
+    assert all(len(p) <= 300 for p in parts)
+    assert " ".join(parts).split() == text.split()
+
+
+# ---------- Long posts and comments become parts ----------
+
+LONG_BODY = "\n\n".join(f"Paragraph {i}: " + "we rotate on-call weekly. " * 20 for i in range(6))
+
+
+def test_long_post_parts_each_repeat_the_title():
+    chunks = post_chunks(thread(body=LONG_BODY), Sizes(context_chars=200, max_chars=1000))
+    assert len(chunks) > 1
+    assert [c.part for c in chunks] == list(range(len(chunks)))
+    for c in chunks:
+        assert c.text.startswith("How do you handle on-call?\n\n")
+        assert len(c.text) <= 1000
+        assert c.chunk_type == "post"
+
+
+def test_long_comment_parts_each_repeat_the_header():
+    parent = comment(id="c0", body="We rotate weekly.")
+    chunks = comment_chunks(
+        thread(), comment(body=LONG_BODY, parent="c0"), parent, Sizes(200, max_chars=1000)
+    )
+    assert len(chunks) > 1
+    for c in chunks:
+        assert c.text.startswith(
+            "Thread: How do you handle on-call?\nReplying to: We rotate weekly.\n\n"
+        )
+        assert len(c.text) <= 1000
+        assert c.comment_id == "c1"
+
+
+def test_title_only_post_is_not_given_an_empty_header():
+    (chunk,) = post_chunks(thread(body=""), SIZES)
+    assert chunk.text == "How do you handle on-call?"

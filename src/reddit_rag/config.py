@@ -52,6 +52,10 @@ class Settings(BaseSettings):
     # ---------- Chunking (see ingest/chunk.py) ----------
     # Max length of the "Thread:" and "Replying to:" context lines in comment chunks.
     chunk_context_chars: int = Field(default=200, gt=0)
+    # Max length of a whole chunk; longer posts/comments are split into parts.
+    # ~2000 chars is ~512 tokens: the most bge-base and bge-reranker read. Past that,
+    # text is silently ignored when embedding. Revisit if 6.1 picks a longer model.
+    chunk_max_chars: int = Field(default=2000, ge=500)
 
     # ---------- Retrieval ----------
     bm25_top_k: int = Field(default=50, gt=0)
