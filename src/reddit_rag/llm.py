@@ -55,14 +55,17 @@ def chat(
     *,
     max_tokens: int = 1024,
     temperature: float = 0.0,
-    reasoning: bool = False,
+    reasoning_effort: str | None = "minimal",
     client: OpenAI | None = None,
 ) -> Reply:
     """One chat completion. Returns the text plus tokens, cost and time.
 
     temperature 0: same question, (nearly) same answer, which evals need.
-    reasoning: GLM models can "think" before answering. Off by default: it is
-    slower and costs output tokens; turn it on per call if evals show it helps.
+    reasoning_effort: how much GLM "thinks" before answering ("minimal", "low",
+    "medium", "high"; None = the model's default). GLM on OpenRouter can't turn
+    thinking off, but "minimal" cuts it to ~1 token. Tested in 7.5: the model's
+    default used ~400 thinking tokens, making a short answer ~3x slower and ~8x
+    pricier. Thinking tokens count toward max_tokens.
     """
     client = client or get_client()
     started = time.monotonic()
@@ -72,8 +75,8 @@ def chat(
         max_tokens=max_tokens,
         temperature=temperature,
         extra_body={
-            "reasoning": {"enabled": reasoning},
             "usage": {"include": True},  # ask OpenRouter to report the cost
+            **({"reasoning": {"effort": reasoning_effort}} if reasoning_effort else {}),
         },
     )
     seconds = time.monotonic() - started

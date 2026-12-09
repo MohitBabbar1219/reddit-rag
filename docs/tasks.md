@@ -195,11 +195,11 @@ reddit-rag/
 - [x] **7.4 Fetch**: get full text + permalinks for the top 8 IDs from Postgres (`search/fetch.py`)
   - [x] `fetch_sources(conn, ids) -> [Source]` in ranking order: text, thread title, flair, score, date, link to the exact comment
   - [x] `thread_ids(conn, ids)` for the per-thread cap. Whole path (BM25 + semantic + RRF + cap + fetch): ~100 ms
-- [ ] **7.5 LLM client** (`llm.py`)
+- [x] **7.5 LLM client** (`llm.py`)
   - [x] `openai` SDK pointed at OpenRouter's base URL. `chat()` returns text, tokens, cost (from OpenRouter) and time
-  - [x] Confirm which GLM models exist on OpenRouter and set `FAST_MODEL` / `ANSWER_MODEL`: `z-ai/glm-5.3-flash` ($0.04/$0.18 per M tokens) and `z-ai/glm-5.4` ($1.40/$4.40). Pinned versions, reasoning off by default
+  - [x] Confirm which GLM models exist on OpenRouter and set `FAST_MODEL` / `ANSWER_MODEL`: `z-ai/glm-5.3-flash` ($0.04/$0.18 per M tokens) and `z-ai/glm-5.4` ($1.40/$4.40). Pinned versions
   - [x] Retries + timeout: SDK retries 429/5xx/timeouts `LLM_MAX_RETRIES=3` times, `LLM_TIMEOUT_S=60`; bad key / empty answer fail at once
-  - [ ] One real call (needs `OPENROUTER_API_KEY` in `.env`)
+  - [x] Real calls work (~1 s each). GLM can't turn reasoning off on OpenRouter; default thinking used ~400 tokens (3x slower, 8x pricier for a short answer), so `reasoning_effort="minimal"` is the default (~1 thinking token)
 - [ ] **7.6 Answer prompt**
   - [ ] Sources numbered `[1]…[8]`
   - [ ] Rules: only use sources, cite every claim, say when sources disagree, say "not enough info" instead of guessing

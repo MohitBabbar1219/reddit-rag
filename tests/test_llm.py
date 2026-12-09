@@ -54,8 +54,14 @@ def test_sends_model_settings_and_asks_for_cost():
     chat(MESSAGES, "m", max_tokens=50, client=fake_client([(200, completion())], seen))
     body = seen[0]
     assert (body["model"], body["max_tokens"], body["temperature"]) == ("m", 50, 0.0)
-    assert body["reasoning"] == {"enabled": False}
+    assert body["reasoning"] == {"effort": "minimal"}
     assert body["usage"] == {"include": True}
+
+
+def test_reasoning_effort_none_uses_the_model_default():
+    seen = []
+    chat(MESSAGES, "m", reasoning_effort=None, client=fake_client([(200, completion())], seen))
+    assert "reasoning" not in seen[0]
 
 
 def test_cost_missing_is_none():
