@@ -74,10 +74,55 @@ Expected thread ranked higher by BM25 in 34 questions, by semantic in 28, tied i
   mild underestimate. Fine for comparing configurations: the same judge scores every run.
 - Details in `docs/data-notes.md` ("LLM judge check").
 
+## T4: Baseline, full run (2026-12-09) — eval run #3
+
+**Setup:** hybrid search (BM25 50 + semantic 50, RRF k=60, max 3 chunks/thread, top 8),
+bge-small-en-v1.5, **HyDE off, reranker off**. Answers: `z-ai/glm-5.4` (minimal reasoning).
+Judge: `anthropic/claude-sonnet-5.5`. All 117 questions. **3.0 min, $2.24**, 1 error.
+
+| | Recall@10 | MRR | in_context | Faithfulness | Citation acc. | Relevance | Refusals | Invalid cites |
+|---|---|---|---|---|---|---|---|---|
+| **All** | **0.82** | **0.68** | **0.78** | **0.91** | **0.89** | **0.77** | 0.01 | 0.00 |
+| cscareerquestions | 0.78 | 0.61 | 0.71 | 0.91 | 0.89 | 0.80 | 0.00 | 0.00 |
+| developersIndia | 0.85 | 0.71 | 0.82 | 0.93 | 0.90 | 0.74 | 0.03 | 0.00 |
+| ExperiencedDevs | 0.84 | 0.72 | 0.81 | 0.90 | 0.88 | 0.78 | 0.00 | 0.00 |
+
+**Judge verdicts on 1,172 claims:** 1,046 supported (89%), 26 right fact but wrong citation (2%),
+100 unsupported (9%).
+
+**Why claims were unsupported** (100 claims, grouped by the judge's reason):
+
+| Kind | Claims |
+|---|---|
+| Parent comment's words credited to the replier ("Replying to:" line) | 32 |
+| Guessed country or location ("a US commenter") | 18 |
+| Overgeneralised ("most", "several", "consensus" from 1–2 comments) | 14 |
+| Other: distorted detail, invented number | 36 |
+
+**Does finding the right thread matter for the answer?**
+
+| Expected thread reached the LLM? | Questions | Faithfulness | Relevance |
+|---|---|---|---|
+| Yes | 90 | 0.92 | 0.80 |
+| No | 26 | 0.91 | 0.67 |
+
+**Conclusions**
+- **The baseline is solid:** 91% of claims are backed by a source, citations are never
+  invented, and it refused only once (q061, where the expected thread ranked #13).
+- **64% of unsupported claims come from three known patterns** (credited to the wrong person,
+  guessed country, overgeneralised). All three are prompt issues, so a prompt change should
+  lift faithfulness noticeably. That's the next answer-side trial.
+- **Retrieval matters for relevance, not faithfulness:** when the right thread is missed, the
+  model still stays honest (0.91) but answers the question less well (0.67 vs 0.80).
+  So retrieval improvements (reranker, HyDE) should show up mainly in relevance.
+- Retrieval metrics are identical to T1, as expected (same setup).
+- 1 error: the judge returned no claims for q047. The runner now keeps the answer when
+  judging fails, so this can be inspected next time.
+
 ---
 
 ## Planned
 
-- **Baseline (8.5):** full run, both toggles off, `glm-5.4`.
+- **Answer prompt fixes (8.9):** the three patterns above, compared with T4.
 - **Answer models (8.8):** `glm-5.4` vs a cheaper model chosen by the user.
 - **BM25 without the header (8.7)**, **embedders (8.6)**, then **HyDE** and **reranker** toggles.

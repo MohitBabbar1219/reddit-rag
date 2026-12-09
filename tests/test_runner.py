@@ -185,3 +185,17 @@ def test_retrieval_only_run_makes_no_llm_calls(migrated_db, fake_pipeline, monke
         "SELECT count(answer) FROM eval_results WHERE run_id = %s", (run_id,)
     ).fetchone()[0]
     assert answers == 0
+
+
+def test_answer_is_kept_when_judging_fails(monkeypatch):
+    monkeypatch.setattr(
+        runner, "generate_answer", lambda q, s: Reply("Yes [1].", "m", 1, 1, 0.01, 0)
+    )
+
+    def broken_judge(answer, sources):
+        raise runner.llm.LLMError("judge returned no usable claims")
+
+    monkeypatch.setattr(runner, "judge_faithfulness", broken_judge)
+    out = runner.answer_and_judge("q?", [source("t1")])
+    assert out["answer"] == "Yes [1]." and out["cited"] == [1] and out["cost_usd"] == 0.01
+    assert out["error"].startswith("LLMError") and "faithfulness" not in out

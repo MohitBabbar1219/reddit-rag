@@ -241,8 +241,11 @@ reddit-rag/
   - [x] Saves every run (config + per-question results + totals) to `eval_runs` / `eval_results` tables. Failed questions keep their error; the run goes on
   - [x] Prints a summary table, overall and per subreddit
   - Answers + judging run 6 questions at a time: 5 questions in 12 s, ~$0.018 per question
-- [ ] **8.5 Baseline**: run with both toggles off and record the numbers
+- [x] **8.5 Baseline**: run with both toggles off and record the numbers (`docs/eval-results.md` T4, eval run #3): Recall@10 0.82, MRR 0.68, faithfulness 0.91, citation accuracy 0.89, relevance 0.77; 3 min, $2.24
+  - 64% of unsupported claims are 3 prompt issues (parent words credited to replier, guessed country, overgeneralised) → prompt fix trial
+  - Runner fix: answer kept when judging fails (q047)
 - [ ] **8.7 BM25 without the header**: test indexing only the comment itself for keyword search (semantic keeps the Thread/Replying header), to stop one thread's title matching all its comments (found in 7.1)
+- [ ] **8.9 Answer prompt fixes**: explain "Replying to:" is the parent's words, only name a country when the source says it, no "most/consensus" from one or two comments. Re-run and compare with T4
 - [ ] **8.8 Answer model comparison**: run the full eval with the current `ANSWER_MODEL` (glm-5.4), then with a cheaper model **that the user picks**. Compare faithfulness, citation accuracy, relevance, refusals, cost and time; keep the cheaper one if quality holds
 - [ ] **8.6 Embedder comparison**: re-index and run the eval with 2–3 embedders (bge-small vs a bigger local model vs an API or Qwen3 model); keep the winner. Decided in 6.1: start with bge-small, let the evals pick
 

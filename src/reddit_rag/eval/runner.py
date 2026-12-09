@@ -100,25 +100,32 @@ def run_retrieval(conn: psycopg.Connection, golden: Sequence[dict]) -> list[dict
 
 
 def answer_and_judge(question: str, sources: Sequence[Source]) -> dict:
-    """Answer one question and judge the answer. Errors are returned, not raised."""
+    """Answer one question and judge the answer. Errors are returned, not raised.
+
+    Fields are filled in as each step finishes, so if judging fails the answer
+    is still saved (seen in 8.5: a judge failure hid the answer it was judging).
+    """
     started = time.perf_counter()
+    out: dict = {"cost_usd": 0.0, "error": None}
     try:
         reply = generate_answer(question, sources)
         cited = resolve_citations(reply.text, sources)
-        refused = is_refusal(cited.text)
-        faith = judge_faithfulness(cited.text, sources)
-        relevance = judge_relevance(question, cited.text)
-        return {
-            "answer": cited.text, "refused": refused,
+        out |= {
+            "answer": cited.text, "refused": is_refusal(cited.text),
             "cited": [c.number for c in cited.citations], "invalid_citations": cited.invalid,
-            "faithfulness": faith.score, "citation_accuracy": faith.citation_accuracy,
-            "relevance": relevance.score, "claims": faith.claims,
-            "cost_usd": (reply.cost_usd or 0) + faith.cost_usd + relevance.cost_usd,
-            "seconds": round(time.perf_counter() - started, 2), "error": None,
+            "cost_usd": reply.cost_usd or 0.0,
         }  # fmt: skip
+        faith = judge_faithfulness(cited.text, sources)
+        out |= {
+            "faithfulness": faith.score, "citation_accuracy": faith.citation_accuracy,
+            "claims": faith.claims, "cost_usd": out["cost_usd"] + faith.cost_usd,
+        }  # fmt: skip
+        relevance = judge_relevance(question, cited.text)
+        out |= {"relevance": relevance.score, "cost_usd": out["cost_usd"] + relevance.cost_usd}
     except Exception as e:  # one bad question shouldn't kill a $2 run
-        return {"error": f"{type(e).__name__}: {e}"[:500],
-                "seconds": round(time.perf_counter() - started, 2)}  # fmt: skip
+        out["error"] = f"{type(e).__name__}: {e}"[:500]
+    out["seconds"] = round(time.perf_counter() - started, 2)
+    return out
 
 
 def run_answers(rows: list[dict], workers: int) -> None:
