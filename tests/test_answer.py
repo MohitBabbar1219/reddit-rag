@@ -98,3 +98,19 @@ def test_looping_answer_is_retried_once(monkeypatch):
     assert reply.text == "A clean answer [1]."
     assert temps == [0.0, 0.3]
     assert (reply.cost_usd, reply.seconds) == (0.012, 6.0)  # both attempts counted
+
+
+@pytest.mark.parametrize("setting, sent", [("minimal", "minimal"), ("off", None), ("low", "low")])
+def test_answer_reasoning_setting(monkeypatch, setting, sent):
+    monkeypatch.setenv("ANSWER_REASONING", setting)
+    answer.get_settings.cache_clear()
+    seen = []
+
+    def fake_chat(messages, model, **kwargs):
+        seen.append(kwargs["reasoning_effort"])
+        return Reply("Fine [1].", model, 1, 1, 0.0, 0.0)
+
+    monkeypatch.setattr(answer, "chat", fake_chat)
+    generate_answer("q?", [source("text")], model="m")
+    answer.get_settings.cache_clear()
+    assert seen == [sent]

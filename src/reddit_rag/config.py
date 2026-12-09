@@ -31,6 +31,9 @@ class Settings(BaseSettings):
     # not "latest" aliases, so eval results stay comparable over time.
     fast_model: str = "z-ai/glm-5.3-flash"  # HyDE, query rewriting ($0.04 / $0.18)
     answer_model: str = "z-ai/glm-5.4"  # final answer ($1.40 / $4.40)
+    # GLM can't turn thinking off, so "minimal" is the least. Other models (e.g. Gemma)
+    # treat "minimal" as "think a bit" and burn the token budget: use "off" for those.
+    answer_reasoning: str = "minimal"  # off | minimal | low | medium | high
     # Eval judge (8.3): a different model family from the answer model, so it isn't
     # grading its own writing (LLM judges tend to prefer their own style).
     judge_model: str = "anthropic/claude-sonnet-5.5"  # ($2 / $10)

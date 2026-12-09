@@ -98,11 +98,14 @@ def generate_answer(question: str, sources: Sequence[Source], model: str | None 
             cost_usd=0.0, seconds=0.0,
         )  # fmt: skip
     messages = build_messages(question, sources)
-    model = model or get_settings().answer_model
-    reply = chat(messages, model, max_tokens=1024)  # ~250 words, with plenty of room
+    settings = get_settings()
+    model = model or settings.answer_model
+    effort = None if settings.answer_reasoning == "off" else settings.answer_reasoning
+    # ~250 words of answer, with plenty of room
+    reply = chat(messages, model, max_tokens=1024, reasoning_effort=effort)
     if not has_runaway_repetition(reply.text):
         return reply
-    retry = chat(messages, model, max_tokens=1024, temperature=0.3)
+    retry = chat(messages, model, max_tokens=1024, temperature=0.3, reasoning_effort=effort)
     return replace(
         retry,
         cost_usd=(reply.cost_usd or 0) + (retry.cost_usd or 0),
