@@ -10,6 +10,7 @@ from pathlib import Path
 import psycopg
 import pytest
 from psycopg.conninfo import make_conninfo
+from qdrant_client import QdrantClient
 
 from reddit_rag.config import Settings
 from reddit_rag.db.migrate import migrate
@@ -43,3 +44,22 @@ def migrated_db(test_db):
     """A fresh database with all of the project's real migrations applied."""
     migrate(test_db, MIGRATIONS_DIR)
     return test_db
+
+
+@pytest.fixture
+def qdrant():
+    """A Qdrant client, or skip the test if Qdrant isn't running."""
+    client = QdrantClient(url=Settings(_env_file=None).qdrant_url, timeout=5)
+    try:
+        client.get_collections()
+    except Exception:
+        pytest.skip("Qdrant not running (start it with `make up`)")
+    return client
+
+
+@pytest.fixture
+def collection_name(qdrant):
+    """A throwaway collection name, deleted after the test."""
+    name = f"test_{uuid.uuid4().hex[:8]}"
+    yield name
+    qdrant.delete_collection(name)  # clean up even if the test failed

@@ -1,30 +1,10 @@
 """Tests for creating the Qdrant collection, against the real Qdrant
 (using a throwaway collection name). Skipped if Qdrant isn't running."""
 
-import uuid
-
 import pytest
-from qdrant_client import QdrantClient
 from qdrant_client.models import Distance
 
 from reddit_rag.db.qdrant import PAYLOAD_INDEXES, ensure_collection
-
-
-@pytest.fixture
-def qdrant():
-    client = QdrantClient(url="http://localhost:6333", timeout=2)
-    try:
-        client.get_collections()
-    except Exception:
-        pytest.skip("Qdrant not running (start it with `make up`)")
-    return client
-
-
-@pytest.fixture
-def collection_name(qdrant):
-    name = f"test_{uuid.uuid4().hex[:8]}"
-    yield name
-    qdrant.delete_collection(name)  # clean up even if the test failed
 
 
 def test_creates_collection_with_right_settings(qdrant, collection_name):

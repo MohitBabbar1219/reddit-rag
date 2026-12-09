@@ -168,10 +168,11 @@ reddit-rag/
   - [x] Sort texts by length before batching (2.7× faster), return vectors in the original order
   - [x] Add the model's query instruction (BGE: "Represent this sentence for searching relevant passages: "); FastEmbed doesn't
   - [x] Clear error if `EMBED_DIM` doesn't match the model
-- [ ] **6.3 Index job**
-  - [ ] Read chunks from Postgres in batches → embed → upsert to Qdrant with payload
-  - [ ] Only process chunks not yet in Qdrant (resumable)
-  - [ ] Progress bar + total time
+- [x] **6.3 Index job** (`ingest/index.py`)
+  - [x] Build chunks from threads/comments → upsert into Postgres `chunks` (BM25) → embed → upsert to Qdrant with payload
+  - [x] Only process chunks not yet in Qdrant, or whose text changed (text hash on each point): resumable
+  - [x] Delete chunks/points that are no longer produced
+  - [x] Progress bar + total time. Sep+Oct: 159,565 chunks in 28.4 min; a re-run with no changes takes ~10 s
 - [ ] **6.4 Check**
   - [ ] Qdrant point count = Postgres chunk count
 

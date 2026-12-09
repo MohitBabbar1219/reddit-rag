@@ -49,8 +49,9 @@ migrate-local: ## Same as migrate, but run from the Mac instead of inside Docker
 
 # ---------- Pipeline (filled in later) ----------
 
-ingest: ## Download, clean, chunk and index data (Phases 3-6)
-	@echo "Not built yet: comes in Phases 3-6"
+ingest: ## Clean + load downloaded data into Postgres, then chunk and index it (Phases 4-6)
+	uv run python -m reddit_rag.ingest.load
+	uv run python -m reddit_rag.ingest.index
 
 eval: ## Run the eval golden set (Phase 8)
 	@echo "Not built yet: comes in Phase 8"
