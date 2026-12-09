@@ -267,7 +267,9 @@ Every eval trial (what changed, the numbers, what we concluded) is logged as a t
 
 ## Phase 9: HyDE toggle
 
-- [ ] **9.1** HyDE prompt: "write a short Reddit-style answer to this question"
+- [x] **9.1** HyDE prompt: "write a short Reddit-style answer to this question" (`search/hyde.py`, `FAST_MODEL` glm-5.3-flash)
+  - 60–120 word casual comment that keeps the question's key names; never shown to users or the answer model
+  - Tried on 6 golden questions: on-topic, keeps names (eBay MTS-1, Neptune, .NET); ~$0.00007 each, **~2.7 s median** (adds to Qwen's ~1.5 s query embedding)
 - [ ] **9.2** Use the fake answer as search text for **semantic** search. BM25 keeps using the original question (decide after evals whether BM25 should use it too).
 - [ ] **9.3** Toggle via request param + config default
 - [ ] **9.4** Show the generated text in the `/search` debug output
