@@ -3,6 +3,8 @@
 import uuid
 from datetime import UTC, datetime
 
+import pytest
+
 import reddit_rag.answer as answer
 from reddit_rag.answer import (
     NOT_ENOUGH_INFO,
@@ -69,3 +71,30 @@ def test_is_refusal():
     assert is_refusal(
         "I don't have enough information in these Reddit threads to answer that question."
     )
+
+
+@pytest.mark.parametrize(
+    "text, looping",
+    [("anotherhandlehandlehandlehandlehandlehandle", True), ("ha ha ha ha ha", False),
+     ("Yes [1][2][3][4][5].", False), ("normal answer about handles and handling", False)],
+)  # fmt: skip
+def test_has_runaway_repetition(text, looping):
+    assert answer.has_runaway_repetition(text) is looping
+
+
+def test_looping_answer_is_retried_once(monkeypatch):
+    replies = iter([
+        Reply("one anotherhandlehandlehandlehandlehandle", "m", 1, 900, 0.01, 5.0),
+        Reply("A clean answer [1].", "m", 1, 50, 0.002, 1.0),
+    ])  # fmt: skip
+    temps = []
+
+    def fake_chat(messages, model, **kwargs):
+        temps.append(kwargs.get("temperature", 0.0))
+        return next(replies)
+
+    monkeypatch.setattr(answer, "chat", fake_chat)
+    reply = generate_answer("q?", [source("text")], model="m")
+    assert reply.text == "A clean answer [1]."
+    assert temps == [0.0, 0.3]
+    assert (reply.cost_usd, reply.seconds) == (0.012, 6.0)  # both attempts counted

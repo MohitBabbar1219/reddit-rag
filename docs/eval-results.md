@@ -119,10 +119,48 @@ Judge: `anthropic/claude-sonnet-5.5`. All 117 questions. **3.0 min, $2.24**, 1 e
 - 1 error: the judge returned no claims for q047. The runner now keeps the answer when
   judging fails, so this can be inspected next time.
 
+## T5: Answer prompt v2 (2026-12-09) — eval run #4 vs #3
+
+**Change:** only the answer prompt (`answer.py`), aimed at T4's three main mistakes:
+- explains the source format: "Replying to:" is someone else's words, context only;
+- name a country only if the source's own words mention it (and the prompt no longer
+  describes r/cscareerquestions as "mostly US", which invited the guess);
+- say how many ("one commenter [2]"); no "most"/"consensus" unless over half the sources say it.
+
+Everything else as T4. 117 questions, 2.95 min, $2.27, 0 errors.
+
+| | Faithfulness | Citation acc. | Relevance | Unsupported claims | Refusals |
+|---|---|---|---|---|---|
+| T4 baseline (v1) | 0.914 | 0.891 | 0.772 | 100 of 1,172 (8.5%) | 1 |
+| **T5 prompt v2** | **0.950** | **0.933** | 0.748 | **57 of 1,108 (5.1%)** | 0 |
+
+| Kind of unsupported claim | v1 | v2 |
+|---|---|---|
+| Parent comment's words credited to the replier | 32 | 15 |
+| Guessed country | 18 | **0** |
+| Overgeneralised | 14 | 6 |
+| Other | 36 | 36 |
+
+Per subreddit (faithfulness / relevance): cscareerquestions 0.93 / 0.79, developersIndia
+0.96 / 0.67, ExperiencedDevs 0.95 / 0.78. Retrieval unchanged (Recall@10 0.82, MRR 0.68).
+
+**Conclusions**
+- **Keep v2.** Unsupported claims down 43% (100 → 57); guessed countries gone entirely;
+  citation accuracy +4 points.
+- **Relevance dipped 0.02**, mostly in developersIndia (11 answers worse, 2 better). Reading
+  them: v2 more often says plainly that the sources don't explain something (e.g. q053:
+  "no source gives a reason why companies hide the client"), and the relevance judge scores
+  that lower. That's an honest answer, so it's an acceptable cost; other changes look like
+  noise on the coarse 1–5 scale.
+- "Other" mistakes (36) are unchanged: small distortions of what a source says. Not a
+  prompt-wording problem; maybe a stronger answer model or more reasoning.
+- **Found a reliability bug:** GLM occasionally gets stuck repeating a word
+  ("handlehandlehandle…"), 2 of 117 answers in both runs. `generate_answer` now detects
+  this and retries once at temperature 0.3; re-running those questions gave clean answers.
+
 ---
 
 ## Planned
 
-- **Answer prompt fixes (8.9):** the three patterns above, compared with T4.
 - **Answer models (8.8):** `glm-5.4` vs a cheaper model chosen by the user.
 - **BM25 without the header (8.7)**, **embedders (8.6)**, then **HyDE** and **reranker** toggles.
