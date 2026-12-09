@@ -167,3 +167,16 @@ Numbers behind the rules in `ingest/clean.py` (task 4.2).
 **Open issue:** 125 of 155 ExperiencedDevs threads have no title, because the mods removed the post. The comments are still good, but a comment chunk won't say what question it answers. Deal with it in chunking (Phase 5).
 
 **Also:** ~5% of comments belong to posts from an earlier month. Linking them across months is part of 4.3.
+
+---
+
+## Dump route: September 2026 cscareerquestions comments
+
+The API run for this file was stopped; it came from the monthly dump instead (TorBox, `RC_2026-09.zst`, 52 GB) via `ingest/dump.py`. Streaming the whole month through `unzip -p | zstd -dc --long=31 | grep -F | dump.py` took **~6 minutes** locally, against ~30 min for this one file via the API.
+
+**Cross-check:** ExperiencedDevs September comments were extracted from the same dump and compared with the API file:
+- API 21,540, dump 21,553. Every API comment is in the dump, with identical text; the dump has 13 extra.
+- Score matches for 98.7%. The two were captured at different times, so a few scores moved.
+- Same fields and types (only key order differs).
+
+So the two sources are interchangeable.
