@@ -220,11 +220,12 @@ reddit-rag/
 
 ## Phase 8: Eval harness (M2)
 
-- [ ] **8.1 Golden set**
-  - [ ] Pick ~100 threads with good answers (mix of subreddits and flairs)
-  - [ ] LLM drafts one question per thread, worded differently from the title
-  - [ ] Review by hand: fix or drop bad ones
-  - [ ] Save as `eval/golden_set.jsonl` (question, expected thread_id)
+- [ ] **8.1 Golden set** (`eval/golden.py`)
+  - [x] Pick ~100 threads with good answers (mix of subreddits and flairs): 130 drafted (45/45/40), ≥5 kept comments, score ≥10, no megathreads/job ads, flairs spread by sqrt(size), fixed seed
+  - [x] LLM drafts one question per thread, worded differently from the title (glm-5.4, $0.15; median 11% word overlap with the title)
+  - [ ] Review by hand: fix or drop bad ones. First pass done in `eval/golden_review.json` (9 unusable, 4 too generic, 2 reworded); waiting on human check
+  - [x] Save as `eval/golden_set.jsonl` (question, expected thread_id): 117 questions (41/39/37), readable in `eval/golden_set.md`
+  - Known limit: only ONE expected thread per question, though other threads may answer it too. Generic questions were dropped to reduce this
 - [ ] **8.2 Retrieval metrics**: Recall@10 and MRR, with unit tests on tiny fake data
 - [ ] **8.3 Answer metrics (LLM judge)**
   - [ ] Faithfulness: is every claim backed by the retrieved chunks?

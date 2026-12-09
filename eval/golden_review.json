@@ -1,0 +1,13 @@
+{
+  "_how": "First pass by Claude (2026-12-09), to be checked by hand. drop: thread_id -> why. edit: thread_id -> new question. Drafts marked unusable by the drafter are dropped automatically.",
+  "drop": {
+    "1x5qbym": "too generic: dozens of threads ask 'is SE still worth studying with AI'",
+    "1wzwovb": "too generic: 'will AI replace engineers' is answered by many threads",
+    "1wqzk86": "too generic: same AI-career-safety question as many threads",
+    "1x1e4cv": "too generic: AI/layoff anxiety, many threads"
+  },
+  "edit": {
+    "1xik2nx": "Is an eBay India MTS-1 offer fair for someone with 7+ years of experience, and how is work-life balance there?",
+    "1x1fcv5": "Is it worth leaving a well-paid job in India to relocate to Finland for a Microsoft engineering role?"
+  }
+}
