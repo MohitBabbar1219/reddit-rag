@@ -180,3 +180,43 @@ The API run for this file was stopped; it came from the monthly dump instead (To
 - Same fields and types (only key order differs).
 
 So the two sources are interchangeable.
+
+---
+
+## Model choice (task 6.1)
+
+Picked by timing and a quick quality check on the Mac (M4 Pro, CPU via FastEmbed/onnxruntime).
+
+**Quality check used:** a post's title as the query, its body as the document to find, among 2,000 post bodies (200 queries). Not our real eval (that's Phase 8), but a fair side-by-side.
+
+**bge-m3 is not available** in FastEmbed as a dense embedder, so the design doc's first choice was out.
+
+### Embedders
+
+| Model | Dims | Speed (chunks/s) | Embed all 159k chunks | recall@10 | MRR |
+|---|---|---|---|---|---|
+| **bge-small-en-v1.5** ✅ | 384 | 97 | ~28 min | 0.72 | 0.63 |
+| bge-base-en-v1.5 | 768 | 32 | ~82 min | 0.72 | 0.63 |
+| snowflake-arctic-embed-m | 768 | 61 | ~44 min | 0.74 | 0.61 |
+| bge-large-en-v1.5 | 1024 | 19 | ~2.3 h | 0.76 | 0.64 |
+
+Quality differences are within noise (±~3 points with 200 queries); speed differs 5×. **Choice: bge-small.** It's config, so bge-base can be re-checked with the real evals.
+
+**Speed lesson:** a batch is padded to its longest text. Random batches of mixed-length chunks ran at 35/s; **sorting chunks by length first gave 97/s** (~2.7×). CoreML (Mac GPU) and extra worker processes made little difference with FastEmbed.
+
+### Rerankers
+
+Rerank bge-small's top 50 for each query (100 queries). Time is per query, i.e. the delay a user feels.
+
+| Model | recall@1 | recall@8 | MRR | Time per query |
+|---|---|---|---|---|
+| no reranker | 0.61 | 0.80 | 0.68 | – |
+| **ms-marco-MiniLM-L-6-v2** ✅ | 0.66 | 0.84 | 0.73 | 0.41 s |
+| ms-marco-MiniLM-L-12-v2 | 0.65 | 0.85 | 0.72 | 0.80 s |
+| jina-reranker-v1-turbo-en | 0.61 | 0.81 | 0.69 | 0.47 s |
+| bge-reranker-base | 0.55 | 0.82 | 0.64 | 1.98 s |
+| bge-reranker-v2-m3 (int8) | 0.65 | 0.85 | 0.74 | 5.21 s |
+
+**Choice: ms-marco-MiniLM-L-6-v2.** Same gain as the best (+5 points recall@1) at under half a second. bge-reranker-v2-m3 is no better here and 12× slower; bge-reranker-base made results worse.
+
+Both models read at most 512 tokens, which matches `CHUNK_MAX_CHARS=2000`.

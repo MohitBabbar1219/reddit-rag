@@ -254,7 +254,7 @@ Example of why the reranker helps:
 - The cross-encoder reads the query and each of the 50 chunks together, scores each one 0–1, and moves that chunk up to **#2**.
 - The top 8 then go to the LLM.
 
-**Decision:** Use a local cross-encoder (`bge-reranker-v2-m3`) as an **optional** step. With it off, the top 8 come straight from RRF.
+**Decision:** Use a local cross-encoder (`ms-marco-MiniLM-L-6-v2`, picked in the 6.1 spike) as an **optional** step. With it off, the top 8 come straight from RRF.
 
 ### 6.5 HyDE (Hypothetical Document Embeddings)
 
@@ -295,7 +295,7 @@ Note: Qdrant itself does not create vectors, it only stores and searches them. F
 - Supports both embeddings and cross-encoder reranking.
 - Two fewer containers in Docker Compose.
 
-**Which models:** BGE family. `bge-m3` is the first choice (multilingual, 1,024 dims, long inputs) if FastEmbed supports it. Otherwise `bge-base-en-v1.5` (768 dims, ~5× faster). Same for the reranker: a BGE or Jina cross-encoder from FastEmbed's supported list. We pick after timing one month of data. The model name is just config.
+**Which models:** picked in the 6.1 spike (details and timings in `data-notes.md`). `bge-m3` turned out not to be available in FastEmbed. Embedder: `bge-small-en-v1.5` (384 dims): it scored the same as bge-base and bge-large on our test and is 3–5× faster. Reranker: `ms-marco-MiniLM-L-6-v2`: the same gain as the biggest rerankers at ~0.4 s per query. The model names are just config.
 
 ### 6.8 Postgres as the source of truth (citations)
 
@@ -402,7 +402,7 @@ Secrets (`OPENROUTER_API_KEY`) go in a `.env` file that is git-ignored.
 
 ## 9. Open questions
 
-- **Which FastEmbed models.** Check whether `bge-m3` and a good reranker are on FastEmbed's supported list, and time ingestion on one month of data.
+- ~~**Which FastEmbed models.**~~ Resolved in task 6.1: bge-small-en-v1.5 + ms-marco-MiniLM-L-6-v2 (see `data-notes.md`).
 - **Chunk size.** How long can a comment chunk get before we split it? Decide after looking at real data.
 - **Exact metadata fields.** Start with the list in 4.3 and adjust.
 - **Which GLM model** is available on OpenRouter and how it does on our evals.

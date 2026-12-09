@@ -158,12 +158,14 @@ reddit-rag/
 
 ## Phase 6: Embedding + indexing
 
-- [ ] **6.1 Spike: pick models**
-  - [ ] Check the FastEmbed supported list for `bge-m3`, `bge-base-en-v1.5` and rerankers
-  - [ ] Time embedding 1,000 chunks with each candidate on the Mac
-  - [ ] Write the choice + timings into `docs/data-notes.md`
+- [x] **6.1 Spike: pick models**
+  - [x] Check the FastEmbed supported list for `bge-m3`, `bge-base-en-v1.5` and rerankers (bge-m3: not available)
+  - [x] Time embedding 1,000 chunks with each candidate on the Mac
+  - [x] Write the choice + timings into `docs/data-notes.md`: **bge-small-en-v1.5** (384 dims) + **ms-marco-MiniLM-L-6-v2**
+  - [x] Qdrant collection recreated at 384 dims (it was empty)
 - [ ] **6.2 Embedder wrapper**
   - [ ] `embed(texts) -> vectors` behind a small interface, so models can be swapped via config
+  - [ ] Sort texts by length before batching (2.7× faster), return vectors in the original order
 - [ ] **6.3 Index job**
   - [ ] Read chunks from Postgres in batches → embed → upsert to Qdrant with payload
   - [ ] Only process chunks not yet in Qdrant (resumable)

@@ -31,12 +31,13 @@ class Settings(BaseSettings):
     answer_model: str | None = None  # final answer, eval judge
 
     # ---------- Local models (FastEmbed) ----------
-    # Placeholders until the Phase 6.1 spike picks the final models.
-    embed_model: str = "BAAI/bge-base-en-v1.5"
-    # Length of each vector the embed model produces (bge-base = 768, bge-m3 = 1024).
+    # Picked in the 6.1 spike (docs/data-notes.md): bge-small scored the same as
+    # bge-base/large on our test and embeds 3-5x faster.
+    embed_model: str = "BAAI/bge-small-en-v1.5"
+    # Length of each vector the embed model produces (bge-small = 384, bge-base = 768).
     # Must match the model, or Qdrant will reject the vectors.
-    embed_dim: int = Field(default=768, gt=0)
-    rerank_model: str = "BAAI/bge-reranker-base"
+    embed_dim: int = Field(default=384, gt=0)
+    rerank_model: str = "Xenova/ms-marco-MiniLM-L-6-v2"
     # Where downloaded model files are stored, so they download only once.
     # On the Mac: ./models (git-ignored). In Docker: /models (a named volume).
     model_cache_dir: str = "models"
@@ -53,7 +54,7 @@ class Settings(BaseSettings):
     # Max length of the "Thread:" and "Replying to:" context lines in comment chunks.
     chunk_context_chars: int = Field(default=200, gt=0)
     # Max length of a whole chunk; longer posts/comments are split into parts.
-    # ~2000 chars is ~512 tokens: the most bge-base and bge-reranker read. Past that,
+    # ~2000 chars is ~512 tokens: the most bge-small and the MiniLM reranker read. Past that,
     # text is silently ignored when embedding. Revisit if 6.1 picks a longer model.
     chunk_max_chars: int = Field(default=2000, ge=500)
 
