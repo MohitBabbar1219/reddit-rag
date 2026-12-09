@@ -158,9 +158,41 @@ Per subreddit (faithfulness / relevance): cscareerquestions 0.93 / 0.79, develop
   ("handlehandlehandle…"), 2 of 117 answers in both runs. `generate_answer` now detects
   this and retries once at temperature 0.3; re-running those questions gave clean answers.
 
+## T6: Answer model, glm-5.4 vs deepseek-v4.1-flash (2026-12-09) — eval run #7 vs #4
+
+**Change:** only the answer model: `deepseek/deepseek-v4.1-flash-1017` ($0.0019 / $0.33 per M,
+default reasoning "minimal", ~270 thinking tokens per answer). Same prompt v2, retrieval, 117
+questions and Sonnet judge as T5. 3.5 min, $1.80, 0 errors.
+
+| Answer model | Faithfulness | Citation acc. | Relevance | Unsupported claims | Refusals | Answer cost / run | Avg chars |
+|---|---|---|---|---|---|---|---|
+| glm-5.4 (T5) | 0.950 | 0.933 | **0.748** | 57 of 1,108 | 0 | ~$0.45 | 1,559 |
+| deepseek-v4.1-flash | **0.956** | **0.936** | 0.694 | 51 of 1,102 | 1 | **~$0.02** | 1,306 |
+
+Per subreddit (faithfulness / relevance): cscareerquestions 0.96 / 0.73, developersIndia
+0.95 / 0.64, ExperiencedDevs 0.95 / 0.72.
+
+| Kind of unsupported claim | glm-5.4 | deepseek |
+|---|---|---|
+| Parent comment's words credited to the replier | 15 | 7 |
+| Guessed country | 0 | 3 |
+| Overgeneralised | 6 | 9 |
+| Other | 36 | 32 |
+
+**Conclusions**
+- **Equally honest, ~20× cheaper to answer.** Faithfulness and citation accuracy are the
+  same within noise.
+- **Less relevant: 0.69 vs 0.75.** Relevance was lower on 31 questions and higher on 6. DeepSeek's answers
+  are shorter and more often open with what the sources *don't* cover (61 vs 40 answers),
+  e.g. "The sources don't name a dedicated cheap graph database, but…", where GLM leads with
+  the useful options. The judge scores that as less directly answering.
+- **Decision:** keep glm-5.4 as the default answer model (relevance is the user-facing
+  quality). DeepSeek is a viable cheap option; a prompt tweak ("lead with what the sources
+  do say") might close the gap and would be worth a trial if cost matters.
+- Answer cost is a small part of eval cost: the Sonnet judge is ~$1.80 of each run.
+
 ---
 
 ## Planned
 
-- **Answer models (8.8):** `glm-5.4` vs a cheaper model chosen by the user.
 - **BM25 without the header (8.7)**, **embedders (8.6)**, then **HyDE** and **reranker** toggles.

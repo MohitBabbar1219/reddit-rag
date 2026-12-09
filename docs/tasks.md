@@ -248,7 +248,9 @@ reddit-rag/
 - [x] **8.9 Answer prompt fixes**: explain "Replying to:" is the parent's words, only name a country when the source says it, no "most/consensus" from one or two comments. Re-run and compare with T4 (T5, run #4)
   - Faithfulness 0.91 → 0.95, citation accuracy 0.89 → 0.93, unsupported claims 100 → 57, guessed countries 18 → 0; relevance 0.77 → 0.75 (more honest "sources don't say"). Kept v2
   - Also: answers stuck in a repetition loop (2/117) are detected and retried once
-- [ ] **8.8 Answer model comparison**: run the full eval with the current `ANSWER_MODEL` (glm-5.4), then with a cheaper model **that the user picks**. Compare faithfulness, citation accuracy, relevance, refusals, cost and time; keep the cheaper one if quality holds
+- [x] **8.8 Answer model comparison**: run the full eval with the current `ANSWER_MODEL` (glm-5.4), then with a cheaper model **that the user picks**. Compare faithfulness, citation accuracy, relevance, refusals, cost and time; keep the cheaper one if quality holds (T6, run #7)
+  - deepseek-v4.1-flash: same faithfulness (0.956 vs 0.950), relevance 0.694 vs 0.748, answers ~20× cheaper. Kept glm-5.4
+  - Gemma 4 31B tried first: `:free` is rate-limited upstream; paid version needs `ANSWER_REASONING=off`
 - [ ] **8.6 Embedder comparison**: re-index and run the eval with 2–3 embedders (bge-small vs a bigger local model vs an API or Qwen3 model); keep the winner. Decided in 6.1: start with bge-small, let the evals pick
 
 Every eval trial (what changed, the numbers, what we concluded) is logged as a table in `docs/eval-results.md`.
