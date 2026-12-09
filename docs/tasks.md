@@ -123,8 +123,8 @@ reddit-rag/
   - [x] Upsert threads and comments (re-running is safe)
   - [x] Prune rows the current rules no longer keep, so changing a rule and re-running leaves exactly what the new rules keep
   - [x] One transaction per subreddit: a failure writes nothing
-- [ ] **4.5 Stats**
-  - [ ] Print counts before and after each filter, to sanity-check
+- [x] **4.5 Stats**
+  - [x] Print counts before and after each filter, to sanity-check (printed by every `ingest.load` run)
 
 **Done when:** one month is in Postgres and the stats look sensible.
 
