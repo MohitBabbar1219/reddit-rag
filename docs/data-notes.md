@@ -220,3 +220,35 @@ Rerank bge-small's top 50 for each query (100 queries). Time is per query, i.e. 
 **Choice: ms-marco-MiniLM-L-6-v2.** Same gain as the best (+5 points recall@1) at under half a second. bge-reranker-v2-m3 is no better here and 12× slower; bge-reranker-base made results worse.
 
 Both models read at most 512 tokens, which matches `CHUNK_MAX_CHARS=2000`.
+
+## Manual check of /ask (task 7.9, 2026-12-09)
+
+10 questions through the live `/ask` (glm-5.4, minimal reasoning, default settings).
+Per answer: 1–3 s LLM time, $0.002–0.004.
+
+| # | Question (type) | Result |
+|---|---|---|
+| 1 | Salary hike switching jobs in India, 3 YOE (India) | Good range from one comment; slightly blends "15–20% appraisal norm" with "20–30% on a switch". Ignored 3 chunks with real salary histories |
+| 2 | How bad is the US new grad market (US) | Good. Balanced, flags lack of hard data |
+| 3 | Senior → staff promotion (senior) | Good, well structured. Says "mostly US-based commenters": not in the sources |
+| 4 | Is a master's worth it (opinions differ) | Good for/against split. **Misattribution**: cites [7] for advice that [7] only *quotes* (its "Replying to:" line) |
+| 5 | Working at TCS / Infosys (specific names) | Good; says what the sources don't cover (culture, workload) |
+| 6 | AI coding tools at work, r/ExperiencedDevs filter | Filter worked (8/8 from that sub). **Malformed citation** `[5][8 thread]`. "Mostly US-based": not in sources |
+| 7 | "Why are you leaving?" interview answer | Good, two approaches with citations |
+| 8 | Exact H-1B lottery rate for 2027 (trap) | Refused correctly, then gave related numbers with citations |
+| 9 | Fix a leaking kitchen tap (out of scope) | Refused correctly. **Bug (fixed)**: worded "…that question.", so `is_refusal()` missed it |
+| 10 | "layoffs" (vague, one word) | Good: picked a sensible reading, mixed US + India |
+
+**Good**
+- No invented numbers or facts found; every claim checked traced to a source.
+- 0 invalid citation numbers across 10 answers.
+- Refuses when it should (2/2), and says what's missing on partial answers.
+- Handles disagreement, country, and filters as instructed.
+
+**Bad / to measure in evals (Phase 8)**
+1. **Quoted parent text attributed to the replier.** The "Replying to:" context line is someone else's words. Fix idea: explain that in the prompt, or mark it clearly (e.g. `(parent comment) …`).
+2. **Guessed country.** Rule 5 ("say where") makes it guess "mostly US" for r/ExperiencedDevs. Fix idea: only state a country when the source says so; otherwise name the subreddit.
+3. **Low-score sources.** Many cited comments have 1–2 points. Idea: score as a tie-breaker or small boost (measure first).
+4. **Near-duplicate sources.** A comment and a reply that quotes it can both make the top 8 (Q4 [7]/[8]), wasting a slot.
+5. **Malformed citations** like `[8 thread]` are left as raw text (rare: 1 in 10).
+6. **Useful chunks ignored.** Q1 had three salary-history comments sharing one long "Replying to:" header; the model used none.

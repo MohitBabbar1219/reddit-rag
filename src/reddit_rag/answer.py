@@ -12,6 +12,7 @@ from reddit_rag.search.fetch import Source
 
 # Exact wording, so evals (Phase 8) can check "did it refuse?" with a string match.
 NOT_ENOUGH_INFO = "I don't have enough information in these Reddit threads to answer that."
+REFUSAL_PREFIX = "I don't have enough information in these Reddit threads"
 
 SYSTEM_PROMPT = f"""You answer questions about tech careers using ONLY the Reddit sources given \
 in the user message. The sources are posts and comments from r/cscareerquestions (mostly US), \
@@ -37,8 +38,9 @@ def is_refusal(answer: str) -> bool:
     """Did the model say the sources don't answer the question?
 
     Checks the start only: models often add a line on why (seen in 7.6), which is useful.
+    And only the core phrase: GLM sometimes ends it "...answer that question." (seen in 7.9).
     """
-    return answer.strip().startswith(NOT_ENOUGH_INFO)
+    return answer.strip().lower().startswith(REFUSAL_PREFIX.lower())
 
 
 def format_source(number: int, source: Source) -> str:

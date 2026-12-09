@@ -212,7 +212,7 @@ reddit-rag/
   - [x] `POST /ask`: returns answer + sources, cited numbers, invalid citations, refused flag, tokens/cost, timings per step
   - [x] Filters + `top_k` in the request; 422 on bad input, 502 if the LLM fails, 503 if no API key
   - [x] Live: retrieval ~40 ms warm, LLM ~3 s, ~$0.003 per /ask. First request after start loads the embed model (~0.2 s extra)
-- [ ] **7.9 Manual check**: try 10 real questions and note what's good or bad
+- [x] **7.9 Manual check**: try 10 real questions and note what's good or bad (`docs/data-notes.md`: 8 good, 0 invented facts, 0 invalid citations; issues listed for Phase 8. Fixed: `is_refusal()` missed a reworded refusal)
 
 **Done when (M1):** `/ask` returns a sensible, cited answer for questions about the ingested month.
 

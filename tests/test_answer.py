@@ -65,3 +65,7 @@ def test_is_refusal():
     assert is_refusal(NOT_ENOUGH_INFO)
     assert is_refusal(f"  {NOT_ENOUGH_INFO}\n\nThe threads only mention pizza as a joke [2].")
     assert not is_refusal(f"Yes, you can [1]. Otherwise: {NOT_ENOUGH_INFO}")
+    # Seen in 7.9: the model reworded the end of the sentence
+    assert is_refusal(
+        "I don't have enough information in these Reddit threads to answer that question."
+    )
