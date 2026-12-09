@@ -1,0 +1,94 @@
+"""Calling LLMs through OpenRouter, with the `openai` SDK.
+
+OpenRouter speaks the same API as OpenAI, so the official SDK works by just
+pointing it at OpenRouter's URL. One key gives us every model (GLM, Claude, ...),
+so switching the answer model is a config change.
+
+Retries: the SDK retries timeouts, connection errors, 429 (rate limit) and 5xx
+errors with exponential backoff, LLM_MAX_RETRIES times. Other errors (bad key,
+unknown model) fail at once: retrying wouldn't help.
+"""
+
+import time
+from dataclasses import dataclass
+from functools import lru_cache
+
+from openai import OpenAI
+
+from reddit_rag.config import Settings, get_settings
+
+
+class LLMError(RuntimeError):
+    """The LLM call worked but gave nothing usable (e.g. an empty answer)."""
+
+
+@dataclass(frozen=True)
+class Reply:
+    text: str
+    model: str  # the model that actually answered
+    input_tokens: int
+    output_tokens: int
+    cost_usd: float | None  # as charged by OpenRouter; None if it didn't say
+    seconds: float
+
+
+def make_client(settings: Settings) -> OpenAI:
+    if settings.openrouter_api_key is None:
+        raise RuntimeError("OPENROUTER_API_KEY is not set (see .env.example)")
+    return OpenAI(
+        api_key=settings.openrouter_api_key.get_secret_value(),
+        base_url=settings.openrouter_base_url,
+        timeout=settings.llm_timeout_s,
+        max_retries=settings.llm_max_retries,
+    )
+
+
+@lru_cache
+def get_client() -> OpenAI:
+    """One shared client for the app (it keeps connections open between calls)."""
+    return make_client(get_settings())
+
+
+def chat(
+    messages: list[dict],
+    model: str,
+    *,
+    max_tokens: int = 1024,
+    temperature: float = 0.0,
+    reasoning: bool = False,
+    client: OpenAI | None = None,
+) -> Reply:
+    """One chat completion. Returns the text plus tokens, cost and time.
+
+    temperature 0: same question, (nearly) same answer, which evals need.
+    reasoning: GLM models can "think" before answering. Off by default: it is
+    slower and costs output tokens; turn it on per call if evals show it helps.
+    """
+    client = client or get_client()
+    started = time.monotonic()
+    response = client.chat.completions.create(
+        model=model,
+        messages=messages,
+        max_tokens=max_tokens,
+        temperature=temperature,
+        extra_body={
+            "reasoning": {"enabled": reasoning},
+            "usage": {"include": True},  # ask OpenRouter to report the cost
+        },
+    )
+    seconds = time.monotonic() - started
+
+    text = (response.choices[0].message.content or "").strip() if response.choices else ""
+    if not text:
+        reason = response.choices[0].finish_reason if response.choices else "no choices"
+        raise LLMError(f"{model} returned an empty answer (finish_reason={reason})")
+
+    usage = response.usage
+    return Reply(
+        text=text,
+        model=response.model,
+        input_tokens=usage.prompt_tokens if usage else 0,
+        output_tokens=usage.completion_tokens if usage else 0,
+        cost_usd=getattr(usage, "cost", None),
+        seconds=seconds,
+    )

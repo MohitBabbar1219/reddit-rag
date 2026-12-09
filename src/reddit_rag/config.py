@@ -27,8 +27,12 @@ class Settings(BaseSettings):
     # Code that calls the LLM checks for it (Phase 7).
     openrouter_api_key: SecretStr | None = None
     openrouter_base_url: str = "https://openrouter.ai/api/v1"
-    fast_model: str | None = None  # HyDE, query rewriting
-    answer_model: str | None = None  # final answer, eval judge
+    # Picked in 7.5 (prices per million tokens, in / out, Dec 2026). Pinned versions,
+    # not "latest" aliases, so eval results stay comparable over time.
+    fast_model: str = "z-ai/glm-5.3-flash"  # HyDE, query rewriting ($0.04 / $0.18)
+    answer_model: str = "z-ai/glm-5.4"  # final answer, eval judge ($1.40 / $4.40)
+    llm_timeout_s: float = Field(default=60, gt=0)  # per attempt
+    llm_max_retries: int = Field(default=3, ge=0)  # on timeouts, 429s and 5xx errors
 
     # ---------- Local models (FastEmbed) ----------
     # Picked in the 6.1 spike (docs/data-notes.md): bge-small scored the same as
