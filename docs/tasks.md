@@ -119,8 +119,10 @@ reddit-rag/
   - [x] Group comments by `link_id`, link each to its parent via `parent_id`
   - [x] Handle orphans (parent was filtered out): re-link to the nearest surviving ancestor, or the post if none survived
   - [x] Load all downloaded months of a subreddit together, so comments find posts from the previous month
-- [ ] **4.4 Load to Postgres**
-  - [ ] Upsert threads and comments (re-running is safe)
+- [x] **4.4 Load to Postgres** (`ingest/load.py`)
+  - [x] Upsert threads and comments (re-running is safe)
+  - [x] Prune rows the current rules no longer keep, so changing a rule and re-running leaves exactly what the new rules keep
+  - [x] One transaction per subreddit: a failure writes nothing
 - [ ] **4.5 Stats**
   - [ ] Print counts before and after each filter, to sanity-check
 
