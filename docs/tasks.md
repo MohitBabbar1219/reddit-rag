@@ -173,8 +173,8 @@ reddit-rag/
   - [x] Only process chunks not yet in Qdrant, or whose text changed (text hash on each point): resumable
   - [x] Delete chunks/points that are no longer produced
   - [x] Progress bar + total time. Sep+Oct: 159,565 chunks in 28.4 min; a re-run with no changes takes ~10 s
-- [ ] **6.4 Check**
-  - [ ] Qdrant point count = Postgres chunk count
+- [x] **6.4 Check**
+  - [x] Qdrant point count = Postgres chunk count (159,565 = 159,565)
 
 **Done when:** one month is fully searchable in both ParadeDB and Qdrant.
 
