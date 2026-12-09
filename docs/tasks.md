@@ -292,7 +292,10 @@ Every eval trial (what changed, the numbers, what we concluded) is logged as a t
 - [x] **10.1** Load the cross-encoder via FastEmbed (model from the 6.1 spike)
   - `search/rerank.py`: `get_reranker()` (cached) → `Reranker.scores(query, texts)`, one score per text in input order; `RERANK_MODEL` = ms-marco-MiniLM-L-6-v2
   - Spot check, 5 golden questions × 50 real chunks: ~0.8 s median (0.3–1.1 s); top-scored chunk was from the expected thread in 4 of 5 (the 5th's thread wasn't among the 50)
-- [ ] **10.2** Rerank the top 50 RRF results, keep the top 8
+- [x] **10.2** Rerank the top 50 RRF results, keep the top 8
+  - `retrieve(..., rerank=None)` (None = `RERANK_ENABLED`). Per-thread cap applied before the cut to `RERANK_TOP_N` (50), so the pool spans many threads; equal scores keep RRF order
+  - Hits carry `rrf_rank` and `rerank_score`; thread ranking = reranked pool, then the rest in RRF order (for Recall@10)
+  - Spot check, 7 golden questions: same on 5, worse on 2 (q061 #3 → #19, q076 #2 → #9, both drop out of context); 0.3–1.4 s. Full answer in 10.5
 - [ ] **10.3** Toggle via request param + config default
 - [ ] **10.4** Log rerank time (it's the slow step)
 - [ ] **10.5** Run evals: all 4 combinations

@@ -177,3 +177,54 @@ def test_hyde_off_by_default(migrated_db, chunks):
         write_hyde=must_not_run,
     )  # fmt: skip
     assert calls == [("notice period", False)] and result.hyde_text is None
+
+
+class FakeReranker:
+    """Scores each text by a word it contains; records what it was asked to score."""
+
+    def __init__(self, best_word):
+        self.best_word, self.seen = best_word, []
+
+    def scores(self, query, texts):
+        self.seen.append(list(texts))
+        return [10.0 if self.best_word in t else 0.0 for t in texts]
+
+
+def test_rerank_reorders_the_pool(migrated_db, chunks):
+    laptop, serve = chunks[("c", "c0")].id, chunks[("b", "b0")].id
+    reranker = FakeReranker("ThinkPad")
+    result = retrieve(  # without reranking, "serve" (found by both searches) would lead
+        migrated_db, "notice period", top_k=3, rerank=True, reranker=reranker,
+        semantic=fake_semantic([(serve, 0.9), (laptop, 0.1)]),
+    )  # fmt: skip
+    first = result.hits[0]
+    assert first.source.chunk_id == laptop and first.rerank_score == 10.0
+    assert first.rrf_rank > 1  # it moved up
+    assert result.reranked and "rerank" in result.timings_ms
+    assert result.thread_ranking[0] == "c"
+    assert len(result.hits) == 3
+
+
+def test_rerank_pool_is_capped_per_thread_and_limited(migrated_db, chunks, monkeypatch):
+    from reddit_rag.config import get_settings
+
+    monkeypatch.setenv("RERANK_TOP_N", "4")
+    get_settings.cache_clear()
+    reranker = FakeReranker("nothing")
+    try:
+        retrieve(migrated_db, "notice period", rerank=True, reranker=reranker,
+                 semantic=fake_semantic([]))  # fmt: skip
+    finally:
+        monkeypatch.delenv("RERANK_TOP_N")
+        get_settings.cache_clear()
+    (pool,) = reranker.seen
+    assert len(pool) == 4  # RERANK_TOP_N
+    assert sum("Notice period buyout" in t for t in pool) <= 3  # thread "a" capped at 3
+
+
+def test_equal_rerank_scores_keep_rrf_order(migrated_db, chunks):
+    off = retrieve(migrated_db, "notice period", semantic=fake_semantic([]))
+    on = retrieve(migrated_db, "notice period", rerank=True, reranker=FakeReranker("zzz"),
+                  semantic=fake_semantic([]))  # fmt: skip
+    assert [h.source.chunk_id for h in on.hits] == [h.source.chunk_id for h in off.hits]
+    assert all(h.rerank_score is None for h in off.hits) and not off.reranked

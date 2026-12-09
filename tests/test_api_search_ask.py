@@ -29,8 +29,8 @@ def source(n):
 
 def retrieval(n=3):
     hits = [
-        Hit(source=source(i), rank=i, rrf_score=1 / (60 + i), bm25_rank=i, bm25_score=10.0 - i,
-            semantic_rank=None, semantic_score=None)
+        Hit(source=source(i), rank=i, rrf_rank=i, rrf_score=1 / (60 + i), bm25_rank=i,
+            bm25_score=10.0 - i, semantic_rank=None, semantic_score=None)
         for i in range(1, n + 1)
     ]  # fmt: skip
     return Retrieval(query="q", hits=hits, candidates=40, timings_ms={"bm25": 5.0})

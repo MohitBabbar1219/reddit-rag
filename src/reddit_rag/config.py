@@ -97,6 +97,9 @@ class Settings(BaseSettings):
     # ---------- Toggles (defaults; a request can override them) ----------
     hyde_enabled: bool = False
     rerank_enabled: bool = False
+    # How many RRF candidates (after the per-thread cap) the reranker re-scores.
+    # More = better chance the right chunk is in the pool, but slower (~0.8 s per 50).
+    rerank_top_n: int = Field(default=50, gt=0)
 
 
 @lru_cache

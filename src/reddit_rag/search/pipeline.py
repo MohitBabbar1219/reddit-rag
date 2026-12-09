@@ -1,14 +1,13 @@
 """The whole retrieval step in one call: question in, ranked sources out.
 
-    BM25 top 50 ─┐
-                 ├─ RRF ─ cap per thread ─ top 8 ─ fetch from Postgres
-    semantic 50 ─┘
+    BM25 top 50 ─┐                                   ┌─ (rerank off) ──────────────┐
+                 ├─ RRF ─ cap per thread ─ top 50 ──┤                              ├─ top 8
+    semantic 50 ─┘                                   └─ (rerank on) cross-encoder ─┘
         ▲
         └─ HyDE on: searches with a fake answer instead of the question (9.2)
 
-Each hit keeps its rank and score from every list, so /search can show WHY a
-chunk ranked where it did (found by both? only by keywords?).
-The reranker (Phase 10) will slot in after RRF.
+Each hit keeps its rank and score from every step, so /search can show WHY a
+chunk ranked where it did (found by both? only by keywords? moved by the reranker?).
 """
 
 import time
@@ -24,6 +23,7 @@ from reddit_rag.search.bm25 import bm25_search
 from reddit_rag.search.fetch import Source, fetch_sources, thread_ids
 from reddit_rag.search.filters import NO_FILTERS, Filters
 from reddit_rag.search.hyde import hypothetical_answer
+from reddit_rag.search.rerank import Reranker, get_reranker
 from reddit_rag.search.rrf import cap_per_thread, rrf
 from reddit_rag.search.semantic import semantic_search
 
@@ -36,11 +36,13 @@ HydeWriter = Callable[[str], Reply]
 class Hit:
     source: Source
     rank: int  # final position, from 1
+    rrf_rank: int  # position after RRF and the per-thread cap, before reranking
     rrf_score: float
     bm25_rank: int | None  # None = not in BM25's top 50
     bm25_score: float | None
     semantic_rank: int | None  # None = not in semantic's top 50
     semantic_score: float | None
+    rerank_score: float | None = None  # None = reranker off
 
 
 @dataclass(frozen=True)
@@ -57,6 +59,7 @@ class Retrieval:
     hyde_text: str | None = None
     hyde_error: str | None = None
     hyde_cost_usd: float = 0.0
+    reranked: bool = False
 
     @property
     def sources(self) -> list[Source]:
@@ -75,19 +78,26 @@ def retrieve(
     top_k: int | None = None,
     *,
     hyde: bool | None = None,
+    rerank: bool | None = None,
     semantic: SemanticSearch = semantic_search,
     write_hyde: HydeWriter = hypothetical_answer,
+    reranker: Reranker | None = None,
 ) -> Retrieval:
     """Hybrid search for `query`.
 
     `hyde`: search semantically with a fake answer instead of the question
     (None = the HYDE_ENABLED setting). BM25 always uses the question: exact
     words the user typed shouldn't be swapped for invented ones.
-    `semantic` / `write_hyde` are swappable so tests can fake Qdrant and the LLM.
+    `rerank`: re-order the top RERANK_TOP_N candidates with the cross-encoder
+    (None = the RERANK_ENABLED setting). The per-thread cap is applied BEFORE the
+    cut to RERANK_TOP_N, so the reranker sees up to 50 chunks from many threads
+    rather than 50 from a few.
+    `semantic` / `write_hyde` / `reranker` are swappable so tests can fake them.
     """
     settings = get_settings()
     top_k = top_k or settings.final_top_k
     use_hyde = settings.hyde_enabled if hyde is None else hyde
+    use_rerank = settings.rerank_enabled if rerank is None else rerank
     timings: dict[str, float] = {}
 
     def timed(name, fn, *args, **kwargs):
@@ -130,8 +140,26 @@ def retrieve(
         )
     )
     threads = timed("thread_ids", thread_ids, conn, list(fused))
-    chosen = cap_per_thread(list(fused), threads, settings.max_chunks_per_thread)[:top_k]
-    sources = timed("fetch", fetch_sources, conn, chosen)
+    # (a chunk deleted since Qdrant was synced has no thread: skip it)
+    capped = cap_per_thread(
+        [c for c in fused if c in threads], threads, settings.max_chunks_per_thread
+    )
+    rrf_ranks = {c: n for n, c in enumerate(capped, start=1)}
+
+    rerank_scores: dict[UUID, float] = {}
+    if use_rerank and capped:
+        pool = timed("fetch", fetch_sources, conn, capped[: settings.rerank_top_n])
+        model = reranker or get_reranker()
+        scores = timed("rerank", model.scores, query, [s.text for s in pool])
+        rerank_scores = {s.chunk_id: score for s, score in zip(pool, scores, strict=True)}
+        # sorted() is stable: equal scores keep their RRF order
+        sources = sorted(pool, key=lambda s: rerank_scores[s.chunk_id], reverse=True)[:top_k]
+        order = sorted(rerank_scores, key=rerank_scores.__getitem__, reverse=True)
+        # Threads: reranked pool first, then the rest in RRF order (for Recall@10 in evals)
+        ranked_chunks = order + [c for c in fused if c in threads and c not in rerank_scores]
+    else:
+        sources = timed("fetch", fetch_sources, conn, capped[:top_k])
+        ranked_chunks = [c for c in fused if c in threads]
 
     bm25_ranks, semantic_ranks = ranks(bm25), ranks(vectors)
     hits = []
@@ -142,16 +170,18 @@ def retrieve(
             Hit(
                 source=source,
                 rank=len(hits) + 1,
+                rrf_rank=rrf_ranks[source.chunk_id],
                 rrf_score=fused[source.chunk_id],
                 bm25_rank=b[0] if b else None,
                 bm25_score=b[1] if b else None,
                 semantic_rank=s[0] if s else None,
                 semantic_score=s[1] if s else None,
+                rerank_score=rerank_scores.get(source.chunk_id),
             )
         )
-    # (a chunk deleted since Qdrant was synced has no thread: skip it)
-    ranking = list(dict.fromkeys(threads[c] for c in fused if c in threads))
+    ranking = list(dict.fromkeys(threads[c] for c in ranked_chunks))
     return Retrieval(
         query=query, hits=hits, candidates=len(fused), thread_ranking=ranking,
         timings_ms=timings, hyde_text=hyde_text, hyde_error=hyde_error, hyde_cost_usd=hyde_cost,
+        reranked=bool(rerank_scores),
     )  # fmt: skip
