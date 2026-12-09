@@ -68,3 +68,17 @@ def test_empty(migrated_db):
 def test_thread_ids(migrated_db, chunks):
     ids = [c.id for c in chunks.values()]
     assert thread_ids(migrated_db, ids) == {i: "p1" for i in ids}
+
+
+def test_removed_title_falls_back_to_the_post_opening(migrated_db):
+    post = {
+        "id": "p2", "subreddit": "developersIndia", "title": "",
+        "selftext": "My manager says the buyout needs approval.\n\nIs that legal? " + "x " * 100,
+        "link_flair_text": None, "score": 5, "num_comments": 0, "created_utc": T0,
+    }  # fmt: skip
+    save_threads(migrated_db, "developersIndia", [Thread(post=post, comments=[])])
+    built, _ = build_chunks(migrated_db, Sizes(context_chars=200, max_chars=2000))
+    save_chunks(migrated_db, built)
+    (src,) = fetch_sources(migrated_db, [built[0].id])
+    assert src.thread_title.startswith("My manager says the buyout needs approval. Is that legal?")
+    assert len(src.thread_title) <= 121 and src.thread_title.endswith("…")

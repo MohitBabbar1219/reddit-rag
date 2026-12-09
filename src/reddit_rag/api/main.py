@@ -71,8 +71,9 @@ def run_retrieval(request: SearchRequest) -> pipeline.Retrieval:
 
 @app.post("/search")
 def search(request: SearchRequest) -> SearchResponse:
-    """Hybrid search only (no LLM). Shows each chunk's rank in BM25 and semantic
-    search and its RRF score, to debug why something did or didn't come up."""
+    """Hybrid search only (no answer LLM). Shows each chunk's rank in BM25 and semantic
+    search and its RRF score, to debug why something did or didn't come up. With
+    HyDE on, `hyde_text` is the fake answer semantic search used."""
     result = run_retrieval(request)
     return SearchResponse(
         query=result.query,
@@ -89,6 +90,8 @@ def search(request: SearchRequest) -> SearchResponse:
             for hit in result.hits
         ],
         timings_ms=result.timings_ms,
+        hyde_text=result.hyde_text,
+        hyde_error=result.hyde_error,
     )
 
 

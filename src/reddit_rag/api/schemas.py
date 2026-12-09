@@ -63,6 +63,10 @@ class SearchResponse(BaseModel):
     candidates: int  # chunks found by either search before the final cut
     hits: list[SearchHit]
     timings_ms: dict[str, float]
+    # HyDE (9.4): the fake answer semantic search used instead of the query.
+    # None when HyDE was off, or when it failed (then hyde_error says why).
+    hyde_text: str | None = None
+    hyde_error: str | None = None
 
 
 class Usage(BaseModel):

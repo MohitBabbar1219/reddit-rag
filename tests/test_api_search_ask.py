@@ -154,3 +154,18 @@ def test_ask_cost_includes_hyde(fake, monkeypatch):
     monkeypatch.setattr(api, "run_retrieval", lambda r: replace(retrieval(), hyde_cost_usd=0.0001))
     usage = client.post("/ask", json={"query": "q", "hyde": True}).json()["usage"]
     assert usage["cost_usd"] == pytest.approx(0.0031)
+
+
+def test_search_shows_hyde_text(fake, monkeypatch):
+    from dataclasses import replace
+
+    monkeypatch.setattr(
+        api, "run_retrieval", lambda r: replace(retrieval(), hyde_text="I bought out 60 days...")
+    )
+    body = client.post("/search", json={"query": "q", "hyde": True}).json()
+    assert body["hyde_text"] == "I bought out 60 days..." and body["hyde_error"] is None
+
+
+def test_search_without_hyde_has_no_hyde_text(fake):
+    body = client.post("/search", json={"query": "q"}).json()
+    assert body["hyde_text"] is None and body["hyde_error"] is None

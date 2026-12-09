@@ -277,7 +277,9 @@ Every eval trial (what changed, the numbers, what we concluded) is logged as a t
 - [x] **9.3** Toggle via request param + config default
   - `"hyde": true|false` on `/search` and `/ask` (omitted = `HYDE_ENABLED`, default off); `/ask` usage cost includes HyDE's
   - Live check: works, adds ~1.8–2.8 s (`hyde` in `timings_ms`)
-- [ ] **9.4** Show the generated text in the `/search` debug output
+- [x] **9.4** Show the generated text in the `/search` debug output
+  - `/search` returns `hyde_text` (and `hyde_error` if HyDE failed); both null when HyDE is off
+  - Also fixed: posts whose title mods removed now get the post's opening (≤120 chars) as `thread_title` in /search, /ask and citations, instead of an empty string
 - [ ] **9.5** Run evals: HyDE on vs off
 
 **Done when:** the HyDE row of the matrix is filled in.

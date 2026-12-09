@@ -12,11 +12,16 @@ from uuid import UUID
 import psycopg
 from psycopg.rows import dict_row
 
+from reddit_rag.ingest.chunk import snippet
+
 REDDIT = "https://www.reddit.com"
+TITLE_CHARS = 120  # a fallback title (post opening) is cut to this, at a word boundary
 
 FETCH_SQL = """
 SELECT c.id, c.thread_id, c.comment_id, c.chunk_type, c.part, c.text, c.subreddit,
-       t.title, t.flair,
+       -- Mods sometimes remove a title (blank after cleaning): use the post's opening instead
+       CASE WHEN t.title <> '' THEN t.title ELSE left(t.body, 400) END AS title,
+       t.flair,
        COALESCE(cm.score, t.score)             AS score,
        COALESCE(cm.created_utc, t.created_utc) AS created_utc,
        COALESCE(cm.permalink, t.permalink)     AS permalink
@@ -64,7 +69,7 @@ def fetch_sources(conn: psycopg.Connection, chunk_ids: Sequence[UUID]) -> list[S
             part=row["part"],
             text=row["text"],
             subreddit=row["subreddit"],
-            thread_title=row["title"],
+            thread_title=snippet(row["title"], TITLE_CHARS),
             flair=row["flair"],
             score=row["score"],
             created_utc=row["created_utc"],
