@@ -138,3 +138,32 @@ First real download with `ingest/download.py`. Took 4.5 minutes (the server aske
 - **Comments cross month boundaries:** 61 of 966 comments (6%) belong to posts from an earlier month. Cleaning must look up posts across months, not file by file.
 - **Mod posts:** `distinguished` was never set this month, but keep the check.
 - This subreddit alone would give us a thin dataset, which is why we switched to r/developersIndia.
+
+---
+
+## Cleaning profile: October 2026
+
+Numbers behind the rules in `ingest/clean.py` (task 4.2).
+
+| | ExperiencedDevs | developersIndia |
+|---|---|---|
+| Posts with removed body | 85% | 66% |
+| Removed posts' title | Replaced with `[ Removed by moderator ]` | Usually kept |
+| Comments on removed posts | 24% | 2% |
+| Bot / mod-notice comments | ~5% (AutoModerator, expdevsmodbot, experienceddevsb) | 8% (AutoModerator) |
+| Comments with score ≤ 1 | 47% | 63% |
+
+**Why not "drop score ≤ 1"?** Score 1 is the starting score, so it often means "nobody saw it yet", not "bad". Sampling showed real answers at score 1. Short *and* unvoted is the actual junk ("please elaborate", "Whole reddit is like this."). Rule: keep if score ≥ 2, or score ≥ 1 and ≥ 100 characters.
+
+**Bot posts are kept.** AutoModerator posts the weekly megathreads (Ask Experienced Devs, Burnout and Venting, Who's hiring), which hold ~2,000 human comments a month in ExperiencedDevs.
+
+**After cleaning (October, before cross-month linking):**
+
+| | Threads | Comments kept |
+|---|---|---|
+| ExperiencedDevs | 572 → 155 (125 with no title) | 15,790 → 11,306 |
+| developersIndia | 8,626 → 1,922 | 50,864 → 25,832 |
+
+**Open issue:** 125 of 155 ExperiencedDevs threads have no title, because the mods removed the post. The comments are still good, but a comment chunk won't say what question it answers. Deal with it in chunking (Phase 5).
+
+**Also:** ~5% of comments belong to posts from an earlier month. Linking them across months is part of 4.3.

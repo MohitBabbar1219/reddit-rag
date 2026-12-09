@@ -106,13 +106,15 @@ reddit-rag/
 
 ## Phase 4: Clean + rebuild threads
 
-- [ ] **4.1 Streaming reader**
-  - [ ] Read `.zst` JSON line by line (don't load the whole file into memory)
-- [ ] **4.2 Filters** (each one a small function with a unit test)
-  - [ ] Drop `[deleted]` / `[removed]`
-  - [ ] Drop AutoModerator and known bots
-  - [ ] Drop comments with score ≤ 1
-  - [ ] Drop threads with fewer than N comments (N in config)
+- [x] **4.1 Streaming reader**
+  - [x] Read `.zst` JSON line by line (don't load the whole file into memory): `read_jsonl_zst()` from 3.2
+- [x] **4.2 Filters** (each one a small function with a unit test, in `ingest/clean.py`)
+  - [x] Profile October first to pick thresholds (see data-notes.md)
+  - [x] Drop `[deleted]` / `[removed]` text; blank placeholder titles like `[ Removed by moderator ]`
+  - [x] Drop bot and mod-notice **comments** (AutoModerator, expdevsmodbot, experienceddevsb, `distinguished=moderator`). Bot **posts** are kept: they're the weekly megathreads
+  - [x] Drop low-quality comments: keep if score ≥ 2, or score ≥ 1 and ≥ 100 chars (in config)
+  - [x] Drop self-promo posts ("I Made This" flair)
+  - [x] Drop threads with fewer than N surviving comments (N = 1, in config)
 - [ ] **4.3 Thread trees**
   - [ ] Group comments by `link_id`, link each to its parent via `parent_id`
   - [ ] Handle orphans (parent was filtered out): attach to the post

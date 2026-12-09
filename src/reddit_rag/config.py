@@ -41,6 +41,14 @@ class Settings(BaseSettings):
     # On the Mac: ./models (git-ignored). In Docker: /models (a named volume).
     model_cache_dir: str = "models"
 
+    # ---------- Cleaning (see ingest/clean.py) ----------
+    # Keep a comment if score >= this...
+    clean_min_comment_score: int = 2
+    # ...or if score >= 1 and it has at least this many characters.
+    clean_long_comment_chars: int = Field(default=100, ge=0)
+    # Keep a thread only if at least this many of its comments survive.
+    clean_min_thread_comments: int = Field(default=1, ge=0)
+
     # ---------- Retrieval ----------
     bm25_top_k: int = Field(default=50, gt=0)
     semantic_top_k: int = Field(default=50, gt=0)
