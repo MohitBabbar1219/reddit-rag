@@ -299,7 +299,8 @@ Every eval trial (what changed, the numbers, what we concluded) is logged as a t
 - [x] **10.3** Toggle via request param + config default
   - `"rerank": true|false` on `/search` and `/ask` (omitted = `RERANK_ENABLED`, default off); `/search` hits show `rrf_rank` and `rerank_score`, plus a top-level `reranked`
   - Live check works. Seen once: the Qwen3 query embedding took **59 s** on /ask (API slowness, not the reranker), so API latency spikes are a real risk
-- [ ] **10.4** Log rerank time (it's the slow step)
+- [x] **10.4** Log rerank time (it's the slow step)
+  - `rerank` in `timings_ms` on /search and /ask (done in 10.2/10.3); ~0.3–1.4 s per query
 - [ ] **10.5** Run evals: all 4 combinations
 
 **Done when (M3):** the full toggle matrix is filled in.
