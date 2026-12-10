@@ -382,6 +382,30 @@ Against no reranker (run #12), per question:
   another equally good thread is scored as a miss. The answer-quality judge would show
   whether "in context 96%" turns into better answers; not run (costs ~$1.90).
 
+## T12: Cheaper judge check, Sonnet 5.5 vs GLM 5.3 (2026-12-10)
+
+**Question:** can `z-ai/glm-5.3` ($0.07 / $1.40 per M) replace the Sonnet judge ($2 / $10)?
+**Setup:** 30 random answers from run #4 (glm-5.4 answers, already judged by Sonnet),
+re-judged by GLM 5.3 with the same prompts and the exact same sources (rebuilt with run #4's
+local bge-small search).
+
+| | Sonnet 5.5 | GLM 5.3 |
+|---|---|---|
+| Mean faithfulness | 0.96 | 0.99 |
+| Answers with an unsupported claim | 9 | 3 |
+| Mean relevance | 0.71 | 0.79 |
+| Relevance score identical | — | 19 of 28 |
+| Failed to judge | 0 | 2 (q084 returns no claims every time) |
+| Est. cost per full run | ~$1.80 | ~$0.40 |
+
+**Conclusions**
+- **Keep Sonnet** (user's decision). GLM 5.3 misses about two-thirds of the problems Sonnet
+  flags (parent words credited to the replier, "most" from one comment), so faithfulness would
+  read ~0.03 higher with no real improvement. That strictness is the point of the judge.
+- GLM's relevance scores track Sonnet's reasonably (correlation 0.66), a bit more generous.
+- Caveat: the answers were written by glm-5.4, the judge's own family, which may have
+  made GLM extra lenient here.
+
 ---
 
 ## Planned
