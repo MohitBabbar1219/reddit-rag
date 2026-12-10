@@ -61,7 +61,11 @@ class Settings(BaseSettings):
     # API embedders: requests in flight at once. Lower it if the provider returns 429s
     # (Qwen3's provider did at 8 on our longest chunks).
     embed_workers: int = Field(default=4, gt=0)
-    rerank_model: str = "Xenova/ms-marco-MiniLM-L-6-v2"
+    # Reranker (used only when RERANK_ENABLED / "rerank": true). 10.5 (T11): qwen3-reranker-8b
+    # via API is the only one that didn't hurt (~$0.002, +0.9 s per search). Local option:
+    # RERANK_PROVIDER=fastembed RERANK_MODEL=Xenova/ms-marco-MiniLM-L-6-v2 (made results worse).
+    rerank_provider: Literal["fastembed", "openrouter"] = "openrouter"
+    rerank_model: str = "qwen/qwen3-reranker-8b"
     # Where downloaded model files are stored, so they download only once.
     # On the Mac: ./models (git-ignored). In Docker: /models (a named volume).
     model_cache_dir: str = "models"

@@ -302,7 +302,10 @@ Every eval trial (what changed, the numbers, what we concluded) is logged as a t
 - [x] **10.4** Log rerank time (it's the slow step)
   - `rerank` in `timings_ms` on /search and /ask (done in 10.2/10.3); ~0.3–1.4 s per query
 - **Answer model now `meta/muse-ember-1.1:free`** (user's choice, 2026-12-10; was glm-5.4). Needs `ANSWER_REASONING=minimal` (with no setting it thinks until max_tokens and returns nothing). Smoke test: 8 golden questions in parallel, 1.6–3.4 s each, no rate limits, all citations valid. Not yet judged: answer-quality numbers in T4–T6 are for glm-5.4
-- [ ] **10.5** Run evals: all 4 combinations
+- [x] **10.5** Run evals: all 4 combinations (T11, runs #12–#17)
+  - HyDE: worse in every combination → retired (user, 2026-12-10), stays off
+  - Local MiniLM reranker: MRR 0.785 → 0.645. API rerankers added (`RERANK_PROVIDER=openrouter`): cohere/rerank-5-pro 0.694, **qwen3-reranker-8b 0.791** (in_context 0.93 → 0.96, ~$0.002 and +0.9 s per search)
+  - Reranker stays off by default (gain within noise); when on, it uses qwen3-reranker-8b
 
 **Done when (M3):** the full toggle matrix is filled in.
 

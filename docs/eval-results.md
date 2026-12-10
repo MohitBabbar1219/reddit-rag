@@ -341,10 +341,50 @@ context in 18 questions, newly in context in 1.
   specific than many real user queries. HyDE might help very short queries ("is it worth
   it?"); not measured here.
 
+## T11: Toggle matrix, HyDE × reranker (2026-12-10) — eval runs #12–#17
+
+**Setup:** T9/T10 retrieval (Qwen3-8B, BM25:semantic 1:3). Reranker re-scores the top 50
+RRF candidates (after the per-thread cap) and keeps the top 8. Retrieval only, no judge.
+
+| HyDE | Reranker | Run | Recall@1 | Recall@5 | Recall@10 | MRR | in_context | found |
+|---|---|---|---|---|---|---|---|---|
+| off | off | #12 | 0.68 | 0.92 | 0.97 | 0.785 | 0.93 | 0.98 |
+| on | off | #13 | 0.57 | 0.78 | 0.82 | 0.668 | 0.79 | 0.97 |
+| off | MiniLM-L6 (local) | #14 | 0.55 | 0.74 | 0.86 | 0.645 | 0.78 | 0.98 |
+| on | MiniLM-L6 (local) | #15 | 0.52 | 0.75 | 0.86 | 0.625 | 0.79 | 0.96 |
+| off | **qwen3-reranker-8b (API)** | #16 | **0.70** | **0.93** | **0.97** | **0.791** | **0.96** | 0.98 |
+| off | cohere/rerank-5-pro (API) | #17 | 0.57 | 0.86 | 0.94 | 0.694 | 0.89 | 0.98 |
+
+Against no reranker (run #12), per question:
+
+| Reranker | Thread ranked higher | Lower | Dropped out of context | Newly in context |
+|---|---|---|---|---|
+| MiniLM-L6 | 10 | 42 | 21 | 3 |
+| qwen3-reranker-8b | 21 | 21 | 1 | 4 |
+| cohere/rerank-5-pro | 17 | 36 | 8 | 3 |
+
+**Cost and speed** (qwen3-reranker-8b, measured alone on 12 questions): ~$0.002 per search
+(~$2 per 1,000), +0.9 s median, up to 3.4 s. MiniLM: free, +0.3–1.4 s.
+
+**Conclusions**
+- **HyDE is retired:** worse in every combination (and in T10's variants). Stays off; the
+  toggle remains only for debugging.
+- **MiniLM and Cohere make Qwen3's ranking worse.** A reranker only helps if it judges
+  relevance better than the first-stage ranking; Qwen3-8B with semantic-first RRF is already
+  strong, and these models disagree with it more often than they correct it.
+- **qwen3-reranker-8b is the only one that helps, and only a little:** MRR +0.006 (noise),
+  in_context 0.93 → 0.96 (net +3 questions). It moved as many threads down as up.
+  Same model family as the embedder, which likely explains why it agrees more.
+- **Decision:** reranker **off by default** (the gain is within run-to-run noise and costs
+  ~1 s plus a second API dependency per query). If turned on, it now uses
+  qwen3-reranker-8b via the API, since that's the only option that doesn't hurt.
+- Caveat: Recall@1/MRR depend on ONE expected thread per question; a reranker that prefers
+  another equally good thread is scored as a miss. The answer-quality judge would show
+  whether "in context 96%" turns into better answers; not run (costs ~$1.90).
+
 ---
 
 ## Planned
 
 - **Answer model is now `meta/muse-ember-1.1:free`** (2026-12-10). Its answer quality hasn't been judged yet; the next full run will be its baseline.
 
-- **Reranker** toggle (Phase 10), measured against T10's HyDE-off setup (run #12).

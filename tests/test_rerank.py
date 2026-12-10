@@ -47,3 +47,37 @@ def test_real_model_prefers_the_relevant_text():
          "We rotate on-call weekly and write a handover doc."],
     )  # fmt: skip
     assert relevant > other
+
+
+class FakeRerankAPI:
+    """Stands in for the OpenAI client's post(): scores = text length, best first."""
+
+    def __init__(self, skip_last=False):
+        self.skip_last, self.calls = skip_last, []
+
+    def post(self, path, cast_to, body):
+        self.calls.append((path, body))
+        docs = body["documents"]
+        results = [{"index": i, "relevance_score": float(len(d))} for i, d in enumerate(docs)]
+        results.sort(key=lambda r: r["relevance_score"], reverse=True)
+        if self.skip_last:
+            results = results[:-1]
+        return {"results": results, "usage": {"cost": 0.0001}}
+
+
+def test_api_reranker_puts_scores_back_in_input_order():
+    from reddit_rag.search.rerank import OpenRouterRerankModel
+
+    api = FakeRerankAPI()
+    model = OpenRouterRerankModel(api, "cohere/rerank-5-pro")
+    assert Reranker(model).scores("q", ["bb", "a", "ccc"]) == [2.0, 1.0, 3.0]
+    ((path, body),) = api.calls
+    assert path == "/rerank" and body["model"] == "cohere/rerank-5-pro" and body["query"] == "q"
+    assert model.cost_usd == 0.0001
+
+
+def test_api_reranker_missing_score_is_an_error():
+    from reddit_rag.search.rerank import OpenRouterRerankModel
+
+    with pytest.raises(ValueError):
+        Reranker(OpenRouterRerankModel(FakeRerankAPI(skip_last=True), "m")).scores("q", ["a", "b"])

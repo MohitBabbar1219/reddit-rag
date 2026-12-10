@@ -38,6 +38,7 @@ from reddit_rag.db.postgres import connect
 from reddit_rag.eval.golden import GOLDEN_FILE
 from reddit_rag.eval.judge import judge_faithfulness, judge_relevance
 from reddit_rag.eval.metrics import score_question, summarize
+from reddit_rag.search import rerank
 from reddit_rag.search.fetch import Source
 from reddit_rag.search.pipeline import retrieve
 
@@ -63,7 +64,13 @@ def apply_overrides(overrides: Sequence[str]) -> dict[str, str]:
         parsed[key] = value.strip()
     for key, value in parsed.items():
         os.environ[key.upper()] = value
-    for cached in (get_settings, llm.get_client, embedding.get_embedder, qdrant.get_client):
+    for cached in (
+        get_settings,
+        llm.get_client,
+        embedding.get_embedder,
+        qdrant.get_client,
+        rerank.get_reranker,
+    ):
         cached.cache_clear()
     get_settings()  # fail now, not mid-run, if a value is invalid
     return parsed
