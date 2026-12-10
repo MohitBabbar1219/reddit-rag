@@ -313,12 +313,12 @@ Every eval trial (what changed, the numbers, what we concluded) is logged as a t
 
 ## Phase 11: Full data + polish (M4)
 
-- [ ] **11.1** Ingest all three subreddits, last 2–3 years
-- [ ] **11.2** Gap fill to the latest week (task 3.3)
-- [ ] **11.3** Re-run the full eval matrix on the full data
-- [ ] **11.4** README
-  - [ ] What it is, architecture diagram, how to run
-  - [ ] The results table + what I learned from it
+- [~] **11.1** Ingest all three subreddits, last 2–3 years — **skipped** (2026-12-10): Sep–Oct 2026 (159,565 chunks) is already the size of a large company's internal docs and enough to show the method. Scaling plan (int8 quantization, download time, memory) is in `data-notes.md` / T-notes
+- [~] **11.2** Gap fill to the latest week (task 3.3) — **skipped** with 11.1
+- [~] **11.3** Re-run the full eval matrix on the full data — **skipped** with 11.1 (matrix already run on the current data: T11)
+- [x] **11.4** README
+  - [x] What it is, architecture diagram, how to run
+  - [x] The results table + what I learned from it
 - [ ] **11.5** Optional extras
   - [ ] Langfuse in compose for tracing
   - [ ] Simple web page for asking questions
