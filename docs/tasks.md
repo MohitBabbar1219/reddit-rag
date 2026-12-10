@@ -296,7 +296,9 @@ Every eval trial (what changed, the numbers, what we concluded) is logged as a t
   - `retrieve(..., rerank=None)` (None = `RERANK_ENABLED`). Per-thread cap applied before the cut to `RERANK_TOP_N` (50), so the pool spans many threads; equal scores keep RRF order
   - Hits carry `rrf_rank` and `rerank_score`; thread ranking = reranked pool, then the rest in RRF order (for Recall@10)
   - Spot check, 7 golden questions: same on 5, worse on 2 (q061 #3 → #19, q076 #2 → #9, both drop out of context); 0.3–1.4 s. Full answer in 10.5
-- [ ] **10.3** Toggle via request param + config default
+- [x] **10.3** Toggle via request param + config default
+  - `"rerank": true|false` on `/search` and `/ask` (omitted = `RERANK_ENABLED`, default off); `/search` hits show `rrf_rank` and `rerank_score`, plus a top-level `reranked`
+  - Live check works. Seen once: the Qwen3 query embedding took **59 s** on /ask (API slowness, not the reranker), so API latency spikes are a real risk
 - [ ] **10.4** Log rerank time (it's the slow step)
 - [ ] **10.5** Run evals: all 4 combinations
 

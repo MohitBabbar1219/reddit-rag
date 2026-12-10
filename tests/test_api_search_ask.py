@@ -138,14 +138,14 @@ def test_run_retrieval_hands_hyde_to_the_pipeline(monkeypatch):
 
     seen = {}
 
-    def fake_retrieve(conn, query, filters, top_k, *, hyde):
-        seen.update(query=query, top_k=top_k, hyde=hyde)
+    def fake_retrieve(conn, query, filters, top_k, *, hyde, rerank):
+        seen.update(query=query, top_k=top_k, hyde=hyde, rerank=rerank)
         return retrieval()
 
     monkeypatch.setattr(api.postgres, "connect", lambda: nullcontext(None))
     monkeypatch.setattr(api.pipeline, "retrieve", fake_retrieve)
-    api.run_retrieval(api.SearchRequest(query="q", top_k=4, hyde=True))
-    assert seen == {"query": "q", "top_k": 4, "hyde": True}
+    api.run_retrieval(api.SearchRequest(query="q", top_k=4, hyde=True, rerank=False))
+    assert seen == {"query": "q", "top_k": 4, "hyde": True, "rerank": False}
 
 
 def test_ask_cost_includes_hyde(fake, monkeypatch):
@@ -169,3 +169,30 @@ def test_search_shows_hyde_text(fake, monkeypatch):
 def test_search_without_hyde_has_no_hyde_text(fake):
     body = client.post("/search", json={"query": "q"}).json()
     assert body["hyde_text"] is None and body["hyde_error"] is None
+
+
+@pytest.mark.parametrize("value", [True, False, None])
+def test_rerank_param_passes_through(fake, value):
+    body = {"query": "q"} | ({} if value is None else {"rerank": value})
+    assert client.post("/search", json=body).status_code == 200
+    assert client.post("/ask", json=body).status_code == 200
+    assert [r.rerank for r in fake["requests"]] == [value, value]
+
+
+def test_search_shows_rerank_details(fake, monkeypatch):
+    from dataclasses import replace
+
+    def reranked(request):
+        r = retrieval(2)
+        hits = [replace(h, rerank_score=5.0 - h.rank) for h in r.hits]
+        return replace(r, hits=hits, reranked=True)
+
+    monkeypatch.setattr(api, "run_retrieval", reranked)
+    body = client.post("/search", json={"query": "q", "rerank": True}).json()
+    assert body["reranked"] is True
+    assert [(h["rrf_rank"], h["rerank_score"]) for h in body["hits"]] == [(1, 4.0), (2, 3.0)]
+
+
+def test_search_without_rerank_has_null_scores(fake):
+    body = client.post("/search", json={"query": "q"}).json()
+    assert body["reranked"] is False and all(h["rerank_score"] is None for h in body["hits"])

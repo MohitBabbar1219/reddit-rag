@@ -20,6 +20,11 @@ class SearchRequest(BaseModel):
         description="Search with an LLM-written fake answer (HyDE, adds ~2-3 s). "
         "Default: HYDE_ENABLED",
     )
+    rerank: bool | None = Field(
+        default=None,
+        description="Re-order the top candidates with a cross-encoder (adds ~0.3-1.4 s). "
+        "Default: RERANK_ENABLED",
+    )
 
     @model_validator(mode="after")
     def check(self):
@@ -36,7 +41,7 @@ class SearchRequest(BaseModel):
 
 
 class AskRequest(SearchRequest):
-    pass  # same fields for now; the rerank toggle arrives in Phase 10
+    pass  # same fields as /search
 
 
 class SourceOut(BaseModel):
@@ -51,11 +56,13 @@ class SourceOut(BaseModel):
 
 
 class SearchHit(SourceOut):
+    rrf_rank: int  # position after RRF (+ per-thread cap), before reranking
     rrf_score: float
     bm25_rank: int | None
     bm25_score: float | None
     semantic_rank: int | None
     semantic_score: float | None
+    rerank_score: float | None  # null when the reranker was off
 
 
 class SearchResponse(BaseModel):
@@ -67,6 +74,7 @@ class SearchResponse(BaseModel):
     # None when HyDE was off, or when it failed (then hyde_error says why).
     hyde_text: str | None = None
     hyde_error: str | None = None
+    reranked: bool = False
 
 
 class Usage(BaseModel):

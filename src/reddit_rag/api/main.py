@@ -65,8 +65,9 @@ def source_out(number: int, source: Source) -> dict:
 def run_retrieval(request: SearchRequest) -> pipeline.Retrieval:
     with postgres.connect() as conn:
         return pipeline.retrieve(
-            conn, request.query, request.filters(), request.top_k, hyde=request.hyde
-        )
+            conn, request.query, request.filters(), request.top_k,
+            hyde=request.hyde, rerank=request.rerank,
+        )  # fmt: skip
 
 
 @app.post("/search")
@@ -81,17 +82,20 @@ def search(request: SearchRequest) -> SearchResponse:
         hits=[
             SearchHit(
                 **source_out(hit.rank, hit.source),
+                rrf_rank=hit.rrf_rank,
                 rrf_score=hit.rrf_score,
                 bm25_rank=hit.bm25_rank,
                 bm25_score=hit.bm25_score,
                 semantic_rank=hit.semantic_rank,
                 semantic_score=hit.semantic_score,
+                rerank_score=hit.rerank_score,
             )  # fmt: skip
             for hit in result.hits
         ],
         timings_ms=result.timings_ms,
         hyde_text=result.hyde_text,
         hyde_error=result.hyde_error,
+        reranked=result.reranked,
     )
 
 
