@@ -105,16 +105,19 @@ Every run is saved to Postgres (`eval_runs`, `eval_results`), with its config an
 | … + Cohere rerank-5-pro | 0.57 | 0.94 | 0.69 | 0.89 | T11 |
 | … + Qwen3-Reranker-8B | 0.70 | 0.97 | 0.79 | 0.96 | T11 |
 
-**Answers** (judged by Sonnet 5.5; retrieval was the bge-small baseline at the time):
+**Answers** (judged by Sonnet 5.5):
 
-| Answer setup | Faithfulness | Citation acc. | Relevance | Unsupported claims | Trial |
-|---|---|---|---|---|---|
-| glm-5.4, prompt v1 | 0.91 | 0.89 | 0.77 | 100 / 1,172 | T4 |
-| **glm-5.4, prompt v2** | **0.95** | **0.93** | 0.75 | **57 / 1,108** | T5 |
-| deepseek-v4.1-flash, prompt v2 | 0.96 | 0.94 | 0.69 | 51 / 1,102 | T6 |
+| Retrieval | Answer setup | Faithfulness | Citation acc. | Relevance | Unsupported claims | Trial |
+|---|---|---|---|---|---|---|
+| bge-small | glm-5.4, prompt v1 | 0.91 | 0.89 | 0.77 | 100 / 1,172 (8.5%) | T4 |
+| bge-small | glm-5.4, prompt v2 | 0.95 | 0.93 | 0.75 | 57 / 1,108 (5.1%) | T5 |
+| bge-small | deepseek-v4.1-flash, prompt v2 | 0.96 | 0.94 | 0.69 | 51 / 1,102 (4.6%) | T6 |
+| **Qwen3, 1:3** | **Muse Ember, prompt v2 (current)** | **0.96** | **0.95** | 0.74 | **34 / 972 (3.5%)** | T13 |
 
-The current answer model (Muse Ember) and the Qwen3 retrieval haven't been through a judged
-full run together yet; that's the next baseline to record.
+Final configuration: the right thread reaches the answer model for 94% of questions, 96% of
+answer claims are backed by their sources, and no citation is ever invented. Relevance stayed
+around 0.75: answers often say plainly what the threads *don't* cover, and many questions only
+have opinions on Reddit, not a direct answer.
 
 ## What I learned
 
@@ -136,6 +139,9 @@ full run together yet; that's the next baseline to record.
 - **The judge needs checking too.** A cheaper judge (GLM 5.3) looked fine but missed about
   two-thirds of the problems Sonnet caught. Its scores would have made answers look better
   than they were (T12).
+- **Better retrieval didn't automatically mean more relevant answers.** Getting the right
+  thread to the model went from 78% to 94% of questions, yet judged relevance stayed ~0.75:
+  the limit became what the threads actually say, and how plainly the model admits gaps.
 - **Trade-offs are real.** The API embedder adds ~1.5 s per query (one spike took 59 s) and
   a dependency on OpenRouter for search. bge-small's local collection is kept as a fallback.
 

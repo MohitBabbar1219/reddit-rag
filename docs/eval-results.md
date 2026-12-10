@@ -406,9 +406,41 @@ local bge-small search).
 - Caveat: the answers were written by glm-5.4, the judge's own family, which may have
   made GLM extra lenient here.
 
+## T13: Final baseline, Muse Ember + Qwen3 retrieval (2026-12-10) — eval run #18
+
+**Setup (current defaults):** Qwen3-Embedding-8B, BM25:semantic 1:3, HyDE off, reranker off;
+answers by `meta/muse-ember-1.1:free` (reasoning "minimal"), prompt v2; judge Sonnet 5.5.
+117 questions, $1.67 (all judge; answers free), 0 errors.
+
+| | Recall@10 | MRR | in_context | Faithfulness | Citation acc. | Relevance | Unsupported claims | Refusals |
+|---|---|---|---|---|---|---|---|---|
+| T5: glm-5.4, bge-small retrieval | 0.82 | 0.68 | 0.78 | 0.950 | 0.933 | 0.748 | 57 of 1,108 (5.1%) | 0 |
+| **T13: Muse Ember, Qwen3 retrieval** | **0.97** | **0.78** | **0.94** | **0.962** | **0.951** | 0.744 | **34 of 972 (3.5%)** | 1 |
+
+Per subreddit (faithfulness / relevance): cscareerquestions 0.97 / 0.79, developersIndia
+0.96 / 0.69, ExperiencedDevs 0.96 / 0.75.
+
+| Kind of unsupported claim | T5 (glm-5.4) | T13 (Muse) |
+|---|---|---|
+| Parent comment's words credited to the replier | 15 | 7 |
+| Overgeneralised | 6 | 2 |
+| Guessed country | 0 | 2 |
+| Other | 36 | 23 |
+
+**Conclusions**
+- **Most faithful setup so far:** 96% of claims backed by their sources, 95% by the exact source
+  cited, unsupported claims down to 3.5%. Answers cost nothing (free model).
+- **Relevance didn't move (0.74 vs 0.75)** even though the right thread now reaches the answer
+  model in 94% of questions instead of 78%. Per question it's a wash (29 better, 34 worse).
+  Two things limit it: (a) Muse writes shorter answers (1,219 vs 1,559 chars) and often opens
+  with what the sources *don't* cover ("The sources do not describe a specific strategy…"),
+  which the relevance judge scores lower; (b) relevance is capped by what Reddit threads
+  actually say: many questions get opinions, not a direct answer.
+- Answer model and retrieval both changed since T5, so this row can't separate their effects.
+- **This is the project's final measured configuration.**
+
 ---
 
 ## Planned
 
-- **Answer model is now `meta/muse-ember-1.1:free`** (2026-12-10). Its answer quality hasn't been judged yet; the next full run will be its baseline.
 
