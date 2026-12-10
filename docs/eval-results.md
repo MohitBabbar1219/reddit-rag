@@ -345,4 +345,6 @@ context in 18 questions, newly in context in 1.
 
 ## Planned
 
+- **Answer model is now `meta/muse-ember-1.1:free`** (2026-12-10). Its answer quality hasn't been judged yet; the next full run will be its baseline.
+
 - **Reranker** toggle (Phase 10), measured against T10's HyDE-off setup (run #12).

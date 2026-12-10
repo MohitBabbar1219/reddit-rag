@@ -301,6 +301,7 @@ Every eval trial (what changed, the numbers, what we concluded) is logged as a t
   - Live check works. Seen once: the Qwen3 query embedding took **59 s** on /ask (API slowness, not the reranker), so API latency spikes are a real risk
 - [x] **10.4** Log rerank time (it's the slow step)
   - `rerank` in `timings_ms` on /search and /ask (done in 10.2/10.3); ~0.3–1.4 s per query
+- **Answer model now `meta/muse-ember-1.1:free`** (user's choice, 2026-12-10; was glm-5.4). Needs `ANSWER_REASONING=minimal` (with no setting it thinks until max_tokens and returns nothing). Smoke test: 8 golden questions in parallel, 1.6–3.4 s each, no rate limits, all citations valid. Not yet judged: answer-quality numbers in T4–T6 are for glm-5.4
 - [ ] **10.5** Run evals: all 4 combinations
 
 **Done when (M3):** the full toggle matrix is filled in.
